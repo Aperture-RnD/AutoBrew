@@ -1,0 +1,35 @@
+# AutoBrew gateway - RELEASE overlay (production hardening). NOT applied by default.
+#
+# WARNING: these options burn eFuses on first boot. That is IRREVERSIBLE: the board will only
+# ever boot images signed with the release key, and flash contents are encrypted with a key
+# that never leaves the chip. Use a spare board first. Steps: README.md "Hardening".
+#
+# Build (from firmware/gateway-esp32s3, in an IDF shell):
+#   idf.py -B build-release -D SDKCONFIG=build-release/sdkconfig \
+#          -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.release.defaults" build
+# The signing key path below is resolved relative to this directory and must point into the
+# git-ignored secrets/ folder (generate it with: espsecure.py generate_signing_key
+# --version 2 --scheme rsa3072 ../../secrets/gateway-signing/secure_boot_signing_key.pem).
+
+# ---- Secure Boot v2 (RSA-3072, signed app + bootloader) ----
+CONFIG_SECURE_BOOT=y
+CONFIG_SECURE_BOOT_V2_ENABLED=y
+CONFIG_SECURE_SIGNED_APPS_RSA_SCHEME=y
+CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES=y
+CONFIG_SECURE_BOOT_SIGNING_KEY="../../secrets/gateway-signing/secure_boot_signing_key.pem"
+CONFIG_SECURE_BOOT_ALLOW_ROM_BASIC=n
+CONFIG_SECURE_BOOT_ALLOW_JTAG=n
+
+# ---- Flash encryption (release mode: no plaintext re-flashing) ----
+CONFIG_SECURE_FLASH_ENC_ENABLED=y
+CONFIG_SECURE_FLASH_ENCRYPTION_MODE_RELEASE=y
+CONFIG_SECURE_ENABLE_SECURE_ROM_DL_MODE=y
+
+# ---- NVS: keys in the (now encrypted) nvs_keys partition ----
+CONFIG_NVS_ENCRYPTION=y
+CONFIG_NVS_SEC_KEY_PROTECT_USING_FLASH_ENC=y
+
+# ---- Less information on the wire for an attacker with a USB cable ----
+CONFIG_LOG_DEFAULT_LEVEL_WARN=y
+CONFIG_BOOTLOADER_LOG_LEVEL_ERROR=y
+CONFIG_ESP_SYSTEM_PANIC_SILENT_REBOOT=y

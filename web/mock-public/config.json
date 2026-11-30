@@ -1,0 +1,5 @@
+{
+  "apiBaseUrl": "/api/v1",
+  "auth": { "provider": "mock" },
+  "mocks": true
+}

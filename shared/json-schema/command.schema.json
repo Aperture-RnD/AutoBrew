@@ -1,0 +1,445 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:autobrew:wire:v1:command",
+  "title": "AutoBrew wire v1 command",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 1
+        },
+        "cmdId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "nodeId": {
+          "type": "string",
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{1,30})[a-z0-9]$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "issuedAt": {
+          "type": "integer",
+          "minimum": 1704067200000,
+          "maximum": 4102444800000
+        },
+        "expiresAt": {
+          "type": "integer",
+          "minimum": 1704067200000,
+          "maximum": 4102444800000
+        },
+        "type": {
+          "type": "string",
+          "const": "setMode"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "manual"
+          ]
+        }
+      },
+      "required": [
+        "v",
+        "cmdId",
+        "nodeId",
+        "seq",
+        "issuedAt",
+        "expiresAt",
+        "type",
+        "mode"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 1
+        },
+        "cmdId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "nodeId": {
+          "type": "string",
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{1,30})[a-z0-9]$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "issuedAt": {
+          "type": "integer",
+          "minimum": 1704067200000,
+          "maximum": 4102444800000
+        },
+        "expiresAt": {
+          "type": "integer",
+          "minimum": 1704067200000,
+          "maximum": 4102444800000
+        },
+        "type": {
+          "type": "string",
+          "const": "setOutput"
+        },
+        "output": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "off",
+            "on"
+          ]
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "v",
+        "cmdId",
+        "nodeId",
+        "seq",
+        "issuedAt",
+        "expiresAt",
+        "type",
+        "output",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 1
+        },
+        "cmdId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "nodeId": {
+          "type": "string",
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{1,30})[a-z0-9]$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "issuedAt": {
+          "type": "integer",
+          "minimum": 1704067200000,
+          "maximum": 4102444800000
+        },
+        "expiresAt": {
+          "type": "integer",
+          "minimum": 1704067200000,
+          "maximum": 4102444800000
+        },
+        "type": {
+          "type": "string",
+          "const": "setRule"
+        },
+        "rule": {
+          "type": "object",
+          "properties": {
+            "output": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "ch": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 7
+            },
+            "trigger": {
+              "type": "string",
+              "enum": [
+                "above",
+                "below",
+                "outside"
+              ]
+            },
+            "low": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": -200000,
+                  "maximum": 200000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "high": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": -200000,
+                  "maximum": 200000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "hysteresis": {
+              "type": "number",
+              "minimum": 0.0001,
+              "maximum": 1000
+            },
+            "enabled": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "output",
+            "ch",
+            "trigger",
+            "low",
+            "high",
+            "hysteresis",
+            "enabled"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "v",
+        "cmdId",
+        "nodeId",
+        "seq",
+        "issuedAt",
+        "expiresAt",
+        "type",
+        "rule"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 1
+        },
+        "cmdId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "nodeId": {
+          "type": "string",
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{1,30})[a-z0-9]$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "issuedAt": {
+          "type": "integer",
+          "minimum": 1704067200000,
+          "maximum": 4102444800000
+        },
+        "expiresAt": {
+          "type": "integer",
+          "minimum": 1704067200000,
+          "maximum": 4102444800000
+        },
+        "type": {
+          "type": "string",
+          "const": "setReportInterval"
+        },
+        "intervalS": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 3600
+        }
+      },
+      "required": [
+        "v",
+        "cmdId",
+        "nodeId",
+        "seq",
+        "issuedAt",
+        "expiresAt",
+        "type",
+        "intervalS"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 1
+        },
+        "cmdId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "nodeId": {
+          "type": "string",
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{1,30})[a-z0-9]$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "issuedAt": {
+          "type": "integer",
+          "minimum": 1704067200000,
+          "maximum": 4102444800000
+        },
+        "expiresAt": {
+          "type": "integer",
+          "minimum": 1704067200000,
+          "maximum": 4102444800000
+        },
+        "type": {
+          "type": "string",
+          "const": "identify"
+        },
+        "durationS": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        }
+      },
+      "required": [
+        "v",
+        "cmdId",
+        "nodeId",
+        "seq",
+        "issuedAt",
+        "expiresAt",
+        "type",
+        "durationS"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 1
+        },
+        "cmdId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "nodeId": {
+          "type": "string",
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{1,30})[a-z0-9]$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "issuedAt": {
+          "type": "integer",
+          "minimum": 1704067200000,
+          "maximum": 4102444800000
+        },
+        "expiresAt": {
+          "type": "integer",
+          "minimum": 1704067200000,
+          "maximum": 4102444800000
+        },
+        "type": {
+          "type": "string",
+          "const": "requestState"
+        }
+      },
+      "required": [
+        "v",
+        "cmdId",
+        "nodeId",
+        "seq",
+        "issuedAt",
+        "expiresAt",
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 1
+        },
+        "cmdId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "nodeId": {
+          "type": "string",
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{1,30})[a-z0-9]$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "issuedAt": {
+          "type": "integer",
+          "minimum": 1704067200000,
+          "maximum": 4102444800000
+        },
+        "expiresAt": {
+          "type": "integer",
+          "minimum": 1704067200000,
+          "maximum": 4102444800000
+        },
+        "type": {
+          "type": "string",
+          "const": "startPairing"
+        },
+        "passkey": {
+          "type": "string",
+          "pattern": "^\\d{6}$"
+        },
+        "windowS": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 240
+        }
+      },
+      "required": [
+        "v",
+        "cmdId",
+        "nodeId",
+        "seq",
+        "issuedAt",
+        "expiresAt",
+        "type",
+        "passkey",
+        "windowS"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

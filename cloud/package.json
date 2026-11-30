@@ -1,0 +1,51 @@
+{
+  "name": "@autobrew/cloud",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AutoBrew cloud backend. Phase 2C adds local/ (rule-bridge, table bootstrap + seed, sim-gateway transport); phase 2D adds the CDK app and Lambda handlers.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run --project unit",
+    "test:local": "vitest run --project local-stack",
+    "synth": "cdk synth --quiet",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p infra/tsconfig.json",
+    "format:check": "prettier --check local lambdas test infra"
+  },
+  "dependencies": {
+    "@autobrew/shared": "0.1.0",
+    "@autobrew/simulator": "0.1.0",
+    "@aws-lambda-powertools/logger": "2.36.0",
+    "@aws-sdk/client-cognito-identity-provider": "3.1149.0",
+    "@aws-sdk/client-dynamodb": "3.1149.0",
+    "@aws-sdk/client-iot": "3.1149.0",
+    "@aws-sdk/client-iot-data-plane": "3.1149.0",
+    "@aws-sdk/client-secrets-manager": "3.1149.0",
+    "@aws-sdk/client-sqs": "3.1149.0",
+    "@aws-sdk/lib-dynamodb": "3.1149.0",
+    "aws-cdk-lib": "2.273.0",
+    "aws-jwt-verify": "5.2.1",
+    "cdk-nag": "3.0.2",
+    "constructs": "10.8.1",
+    "mqtt": "5.16.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/aws-lambda": "8.10.164",
+    "@types/node": "24.19.2",
+    "aws-cdk": "2.1145.0",
+    "esbuild": "0.28.2",
+    "eslint": "10.13.0",
+    "globals": "17.13.0",
+    "prettier": "3.9.10",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.0",
+    "vitest": "5.0.5",
+    "yaml": "2.9.1"
+  }
+}

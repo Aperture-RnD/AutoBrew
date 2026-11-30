@@ -1,0 +1,140 @@
+# =====================================================================
+# AutoBrew gitleaks configuration (second, independent scanner).
+#
+# Pinned version: gitleaks v8.30.0 (CI downloads it by version + sha256;
+# see .github/workflows/ci.yml). Optional local install:
+#   winget install gitleaks     (Windows)
+#   brew install gitleaks                (macOS)
+# The primary scanner (npm run scan:secrets) does NOT require gitleaks.
+#
+# Custom rules MIRROR tools/hooks/claude/redact.mjs (the single source of
+# detection regexes). gitleaks uses Go RE2, which has no lookbehind, so
+# context is matched and `secretGroup` selects the secret. When you change
+# a rule in redact.mjs, update its mirror here.
+# =====================================================================
+
+title = "AutoBrew gitleaks config"
+
+[extend]
+# Keep all upstream default rules (private keys, AWS, GitHub, Slack, JWT, npm, ...).
+useDefault = true
+
+# ---- PEM key material ------------------------------------------------
+# Mirrors redact.mjs `pem-block` / `pem-private-key-header`: armor lines alone (library
+# string tables such as mbedTLS pk_internal.h) are not findings; a base64 body is required.
+# RE2 has no backreferences, so the END label is not compared with the BEGIN label here;
+# the body excludes `-`, so a match still can't span another armor line.
+[[rules]]
+id = "autobrew-pem-block"
+description = "PEM-encoded key, certificate, or CSR block"
+regex = '''-----BEGIN [A-Z0-9]+(?: [A-Z0-9]+)*-----(?:\s|\\[rn])+(?:[A-Za-z][A-Za-z-]*:[ \t][^\r\n\\]*(?:\s|\\[rn])+)*[A-Za-z0-9+/]{16}[A-Za-z0-9+/=\s\\]*?-----END [A-Z0-9]+(?: [A-Z0-9]+)*-----'''
+keywords = ["-----begin"]
+
+[[rules]]
+id = "autobrew-pem-private-key-header"
+description = "PEM private-key header with key material (possibly truncated)"
+regex = '''-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----(?:\s|\\[rn])+(?:[A-Za-z][A-Za-z-]*:[ \t][^\r\n\\]*(?:\s|\\[rn])+)*[A-Za-z0-9+/]{40}'''
+keywords = ["private key"]
+
+# ---- AWS IoT / account identifiers -----------------------------------
+[[rules]]
+id = "autobrew-aws-iot-endpoint"
+description = "AWS IoT Core data endpoint (account-identifying)"
+regex = '''\b([a-z0-9]{10,20}(?:-ats)?\.iot\.[a-z0-9-]+\.amazonaws\.com)\b'''
+secretGroup = 1
+keywords = ["amazonaws.com"]
+
+[[rules]]
+id = "autobrew-aws-account-id-arn"
+description = "AWS account ID inside an ARN"
+regex = '''\barn:aws[a-z-]*:[a-z0-9-]*:[a-z0-9-]*:(\d{12}):'''
+secretGroup = 1
+keywords = ["arn:aws"]
+
+[[rules]]
+id = "autobrew-aws-account-id-assignment"
+description = "AWS account ID assignment"
+regex = '''(?i)\b(?:aws_?)?account_?id["']?\s*[:=]\s*["']?(\d{12})\b'''
+secretGroup = 1
+keywords = ["account"]
+
+# ---- LLM provider keys -----------------------------------------------
+[[rules]]
+id = "autobrew-llm-api-key"
+description = "LLM provider API key (OpenAI-compatible / Anthropic sk- style)"
+regex = '''\b(sk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,})\b'''
+secretGroup = 1
+keywords = ["sk-"]
+
+[[rules]]
+id = "autobrew-glm-api-key"
+description = "Zhipu GLM style API key"
+regex = '''\b([0-9a-f]{32}\.[0-9A-Za-z]{16})\b'''
+secretGroup = 1
+
+# ---- Firmware build configuration ------------------------------------
+[[rules]]
+id = "autobrew-kconfig-secret-assignment"
+description = "Secret in sdkconfig / prj.conf (CONFIG_*_PASSWORD=...)"
+regex = '''\bCONFIG_[A-Z0-9_]*(?:PASSWORD|PASSWD|PSK|PASSPHRASE|SECRET|TOKEN|API_KEY|PRIVATE_KEY)[A-Z0-9_]*\s*=\s*"?([^"\s]+)"?'''
+secretGroup = 1
+keywords = ["config_"]
+
+[[rules]]
+id = "autobrew-kconfig-secret-default"
+description = "Secret baked into a Kconfig default"
+regex = '''\bconfig[ \t]+[A-Z0-9_]*(?:PASSWORD|PASSWD|PSK|PASSPHRASE|SECRET|TOKEN|API_KEY|PRIVATE_KEY)[A-Z0-9_]*[ \t]*\r?\n(?:[ \t]+[^\n]*\n){0,15}?[ \t]+default[ \t]+"([^"\n]+)"'''
+secretGroup = 1
+keywords = ["default"]
+
+# ---- Credentials in assignments / URLs --------------------------------
+[[rules]]
+id = "autobrew-wifi-credential"
+description = "Wi-Fi password / PSK assignment"
+regex = '''(?i)\b[a-z0-9_]*(?:wifi[_-]?pass(?:word)?|psk)\b["']?\s*[:=]\s*["']?([^\s"']{6,})'''
+secretGroup = 1
+keywords = ["wifi", "psk"]
+
+[[rules.allowlists]]
+description = "ALL_CAPS documentation placeholders (PASSWORD, YOUR_TOKEN)"
+regexTarget = "secret"
+regexes = ['''^[A-Z][A-Z_]*$''']
+
+[[rules]]
+id = "autobrew-cognito-client-secret"
+description = "Cognito app client secret assignment"
+regex = '''(?i)\bclient[_-]?secret\b["']?\s*[:=]\s*["']?([a-z0-9]{40,60})\b'''
+secretGroup = 1
+keywords = ["secret"]
+
+[[rules]]
+id = "autobrew-url-credentials"
+description = "Password embedded in a URL (mqtt://user:<password>@host, https://...)"
+regex = '''(?i)\b[a-z][a-z0-9+.-]*://[^\s/:@]+:([^\s/@]{3,})@'''
+secretGroup = 1
+keywords = ["://"]
+
+[[rules.allowlists]]
+description = "ALL_CAPS documentation placeholders (PASSWORD, YOUR_TOKEN)"
+regexTarget = "secret"
+regexes = ['''^[A-Z][A-Z_]*$''']
+
+[[rules]]
+id = "autobrew-vite-secret-env-name"
+description = "Secret-like VITE_* variable (Vite inlines VITE_* values into the public bundle)"
+regex = '''\b(VITE_[A-Z0-9_]*(?:SECRET|PASSWORD|PASSWD|PRIVATE|TOKEN|API_KEY|ACCESS_KEY|CLIENT_SECRET)[A-Z0-9_]*)\b'''
+secretGroup = 1
+keywords = ["vite_"]
+
+# ---- Global allowlist ------------------------------------------------
+# Placeholders, redaction markers, and AWS's documented example account IDs.
+# No path-based exemptions: every file is scanned.
+[[allowlists]]
+description = "Placeholders, redaction markers, documented example IDs"
+regexTarget = "secret"
+regexes = [
+  '''^\[REDACTED:[a-z0-9-]+\]$''',
+  '''^(?:123456789012|111122223333|000000000000)$''',
+  '''^\$\{\{?.*\}\}?$''',
+  '''^<[^>]+>$''',
+]

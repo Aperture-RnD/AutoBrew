@@ -1,0 +1,103 @@
+# =====================================================================
+# AutoBrew .gitignore
+# SECURITY: credentials must never enter the repo. Anything secret lives
+# in ./secrets/ (ignored below) or in AWS Secrets Manager / SSM.
+# Do NOT add negation rules (!pattern) for any secret-ish path without
+# a reviewed ADR.
+# =====================================================================
+
+# ---- Secrets & credentials (defense in depth: ignore by name AND type) ----
+/secrets/*
+!/secrets/README.md
+*.pem
+*.key
+*.crt
+*.cer
+*.der
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.csr
+*.srl
+*-private.pem.key
+*-certificate.pem.crt
+.env
+.env.*
+!.env.example
+*.secret
+*.secrets
+credentials
+credentials.json
+.aws/
+aws-exports.js
+amplifyconfiguration.json
+*.tfvars
+
+# ---- AWS CDK ----
+cdk.out/
+cdk.context.json
+.cdk.staging/
+
+# ---- Node / web ----
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+*.tsbuildinfo
+.eslintcache
+npm-debug.log*
+playwright-report/
+test-results/
+blob-report/
+
+# ---- Firmware: Zephyr / NCS ----
+firmware/**/build/
+firmware/**/build_*/
+.west/
+twister-out*/
+
+# ---- Firmware: ESP-IDF ----
+# sdkconfig can embed Wi-Fi credentials and endpoints; only sdkconfig.defaults
+# (reviewed, secret-free) is committed.
+sdkconfig
+sdkconfig.old
+managed_components/
+dependencies.lock.bak
+
+# ---- Firmware binaries (can contain baked-in credentials) ----
+*.bin
+*.hex
+*.elf
+*.uf2
+*.map
+
+# ---- Local dev stack data ----
+.docker-data/
+dynamodb-local-data/
+.cognito/
+
+# ---- Python ----
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# ---- Claude Code local-only settings ----
+.claude/settings.local.json
+.claude/worktrees/
+
+# ---- Submission archives (built + scanned by tooling, never committed) ----
+/submission/
+*.zip

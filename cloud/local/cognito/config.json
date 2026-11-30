@@ -1,0 +1,5 @@
+{
+  "TokenConfig": {
+    "IssuerDomain": "https://localhost:9229"
+  }
+}

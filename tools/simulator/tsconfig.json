@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "declaration": true,
+    "sourceMap": true,
+    "outDir": "dist-check",
+    "rootDir": "../..",
+    // Type-check against the shared SOURCE so `npm run typecheck`/`lint` work without
+    // building shared first. The build config clears this and uses the real package.
+    "paths": { "@autobrew/shared": ["../../shared/src/index.ts"] }
+  },
+  "include": ["src", "test", "vitest.config.ts"]
+}

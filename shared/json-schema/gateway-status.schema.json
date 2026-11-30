@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:autobrew:wire:v1:gateway-status",
+  "title": "AutoBrew wire v1 gateway-status",
+  "type": "object",
+  "properties": {
+    "v": {
+      "type": "number",
+      "const": 1
+    },
+    "gatewayId": {
+      "type": "string",
+      "pattern": "^[a-z0-9](?:[a-z0-9-]{1,30})[a-z0-9]$"
+    },
+    "online": {
+      "type": "boolean"
+    },
+    "ts": {
+      "type": "integer",
+      "minimum": 1704067200000,
+      "maximum": 4102444800000
+    },
+    "fw": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]{1,16})?$"
+    },
+    "buffered": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "nodes": {
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9](?:[a-z0-9-]{1,30})[a-z0-9]$"
+      }
+    }
+  },
+  "required": [
+    "v",
+    "gatewayId",
+    "online"
+  ],
+  "additionalProperties": false
+}

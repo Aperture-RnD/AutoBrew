@@ -1,0 +1,23 @@
+{
+  "$comment": "Local-dev device fleet (IDs only; nothing secret). Mirrors FLEET_IDS in tools/simulator/src/fleet.ts (a unit test enforces it). Read by tools/devca (one client cert per gateway), the seed script (META bindings, demo ownership) and the sim-gateway. Override with AUTOBREW_FLEET=<path to an untracked copy> to add real hardware IDs without committing them.",
+  "gateways": [
+    {
+      "gatewayId": "gw-51a000000001",
+      "label": "Sim gateway (relays nodes A, B and the unpaired node C)",
+      "nodes": [
+        { "nodeId": "n-51a0000000000001", "displayName": "Fermenter A" },
+        { "nodeId": "n-51a0000000000002", "displayName": "Fermenter B" },
+        { "nodeId": "n-51a0000000000003", "displayName": "New mead fermenter" }
+      ]
+    },
+    {
+      "gatewayId": "gw-51a0000000ff",
+      "label": "Provisioned gateway with no nodes (spoof tests)",
+      "nodes": []
+    }
+  ],
+  "demoUser": {
+    "email": "demo@autobrew.localhost",
+    "claims": ["n-51a0000000000001", "n-51a0000000000002"]
+  }
+}

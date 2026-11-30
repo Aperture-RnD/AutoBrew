@@ -1,0 +1,616 @@
+# AutoBrew final project documentation
+
+ECE 513 "Make It Smart: Sense, Connect, Control", fall 2026.
+Team: Will Bender, Cayden Hearne, Daniel Hoffmeister.
+
+This document is our user manual and our report on how we built AutoBrew. It follows the
+sections the project documentation rubric asks for:
+
+1. [What AutoBrew is](#1-what-autobrew-is)
+2. [Project implementation](#2-project-implementation)
+3. [File descriptions](#3-file-descriptions)
+4. [Results](#4-results)
+5. [Lessons learned](#5-lessons-learned)
+6. [Challenges and how we solved them](#6-challenges-and-how-we-solved-them)
+7. [Team contributions](#7-team-contributions)
+8. [References](#8-references)
+9. [User manual](#9-user-manual)
+
+Items marked **TO FILL** are things only the team can supply (video links, percentages,
+screenshots, the demo login and the LLM name). We did not guess them.
+
+## 1. What AutoBrew is
+
+AutoBrew watches fermentations for homebrewers making ale, beer and mead. A small sensor
+node sits on each fermenter and measures its temperature. If a reading leaves the range the
+brewer set, the node turns an LED on by itself. A gateway relays the readings to AWS, and a
+web app shows each fermenter's readings, history and alerts from any phone or computer.
+
+AutoBrew only monitors. It never heats, cools or pumps anything (ADR-0007). Its outputs are
+indicator LEDs. "Automatic control" in the course sense is the node's alert rule driving
+its LEDs from the readings. "Manual mode" lets the brewer turn the LEDs on or off from the
+web app, and "automatic" hands them back to the rule.
+
+## 2. Project implementation
+
+### 2.1 Overview
+
+```
+nRF52840 node A ─┐  Bluetooth LE (LESC passkey bond, encrypted)
+nRF52840 node B ─┴─► ESP32-S3 gateway ── MQTT 5 over mutual TLS ──► AWS IoT Core
+                     (flash buffer when offline)                       │ IoT Rule
+                                                                       ▼
+Web app ◄── HTTPS ── CloudFront ── API Gateway (Cognito) ── Lambda ── DynamoDB
+                                                              └──► IoT Core publish (commands)
+```
+
+Everything in AWS runs in one Region, us-east-2 (ADR-0013). The machine-readable contracts
+(message schemas, API routes, BLE frames) are in `shared/` and `firmware/protocol/`, and
+`docs/architecture.md` describes every interface in detail.
+
+### 2.2 Sensor nodes
+
+Each node is a Pro Micro nRF52840 board (a nice!nano compatible clone) running our Zephyr
+firmware built with the nRF Connect SDK 3.4.2 (`firmware/node-nrf52840/`).
+
+- Every 5 seconds the node reads its sensors and runs its alert rules. Every 10 seconds it
+  sends a telemetry frame over BLE. Each frame carries the node's unique ID, which comes
+  from the chip's factory ID (`n-` plus 16 hex digits).
+- Channels: channel 0 is the brew temperature from a DS18B20 waterproof probe, channels 1
+  and 2 are room temperature and humidity from an SHT30.
+- Indicators: indicator 0 is the on-board LED, indicator 1 is an external LED.
+- Default rule: indicator 0 is on while the brew temperature is outside 18.0 to 22.0 C, with
+  0.5 C hysteresis so it doesn't flicker at the edge. Indicator 1 is on while the room is
+  above 28.0 C. The brewer can change these rules from the web app.
+- Fail loud: if a sensor stops answering, its channel reports a fault and the LED of any
+  rule on that channel turns on.
+- In manual mode the LEDs follow the web app. If the gateway link is lost for 60 seconds the
+  node goes back to automatic mode by itself.
+- A hardware watchdog (15 s) resets the node if the main loop hangs.
+
+Sensors and outputs are not hard coded anywhere above the node's driver layer. A node
+reports typed channels and indicators, and the cloud and web app render whatever it
+reports (ADR-0004). The same rule evaluation code exists in C (`ab_rule_eval`) and
+TypeScript (`evaluateRule`), and tests check that they agree.
+
+**Status on hardware:** for the milestone (Nov 20) one node ran end to end. Because the
+DS18B20 on our breadboard had a contact problem, that node read the nRF52840's on-chip
+temperature sensor instead (`overlay-demo.conf`). The SHT30 was not wired, so its channels
+showed a sensor fault on the dashboard, which is the intended behavior for a missing
+sensor. **TO FILL:** the final hardware status of node A and node B (probe fixed, SHT30
+wired, second node running).
+
+### 2.3 Circuits
+
+From `firmware/node-nrf52840/README.md` (pins as printed on the board):
+
+| Function | nRF pin | Board pin | Connection |
+|---|---|---|---|
+| Indicator 0 | P0.15 | on-board LED | on the board |
+| Indicator 1 | P0.24 | D5 | LED anode, LED cathode to a 330 ohm resistor to GND |
+| DS18B20 data | P0.22 | D4 | probe data wire, 4.7 kohm pull-up to 3.3 V |
+| DS18B20 power | | VCC 3.3 V, GND | red to VCC, black to GND |
+| SHT30 SDA | P1.00 | D6 | SHT30 SDA |
+| SHT30 SCL | P0.11 | D7 | SHT30 SCL |
+| SHT30 power | | VCC 3.3 V, GND | ADDR low, I2C address 0x44 |
+
+Everything runs at 3.3 V from the board's VCC pin, powered over USB. The gateway is an
+ESP32-S3-DevKitC-1 (N16R8) powered over USB with no extra wiring. **TO FILL:** a photo or
+schematic of each node's breadboard.
+
+### 2.4 ESP32-S3 gateway
+
+The gateway firmware (`firmware/gateway-esp32s3/`, ESP-IDF 5.5.6) does five jobs:
+
+1. **BLE central.** It connects only to nodes it has bonded with, checks each link's
+   identity three ways (bond, identity address, node ID in the capabilities frame), and
+   subscribes to telemetry, state and command acks.
+2. **MQTT link.** One MQTT 5 connection to AWS IoT Core over TLS 1.2 with its own X.509
+   certificate. Its certificate and the IoT endpoint live in encrypted flash (NVS), never in
+   the repo.
+3. **Translation.** It turns the nodes' binary BLE frames into versioned JSON messages and
+   publishes each to that node's own topic.
+4. **Command routing.** It receives commands from the cloud and writes each one only to the
+   node the command names (section 2.9).
+5. **Offline buffer.** When Wi-Fi or MQTT is down it stores readings in flash and uploads
+   them later (section 2.11).
+
+Wi-Fi, MQTT and BLE all reconnect on their own with exponential backoff and jitter (1 s up
+to 60 s). Wi-Fi credentials are entered once from a phone over BLE (Espressif provisioning,
+security scheme 2).
+
+### 2.5 BLE communication
+
+- The node is a GATT peripheral with an AutoBrew service: Telemetry, State and Command Ack
+  characteristics (notify), a Command characteristic (write) and a Capabilities
+  characteristic (read). The layout is in `firmware/protocol/README.md`.
+- Frames are packed little-endian binary (ADR-0002) defined once in
+  `firmware/protocol/autobrew_protocol.h`, which both firmwares include. Values are sent as
+  integers in ten-thousandths of the unit.
+- Security (ADR-0006): every characteristic needs an encrypted and authenticated link (LE
+  Secure Connections, level 4). Pairing uses a random 6-digit passkey that the node
+  generates on first boot. A node only accepts a new pairing in a 120 second window after it
+  is powered on while unbonded, and locks the window after 3 wrong passkeys. After bonding it
+  only accepts its own gateway.
+- Pairing starts from the web app: the owner enters the passkey from the node's label, the
+  command goes to the gateway, and the owner power-cycles the node.
+
+### 2.6 AWS services
+
+| Service | What we use it for |
+|---|---|
+| IoT Core | MQTT broker for the gateway, one Thing and certificate per gateway, a policy that limits each gateway to its own topics |
+| IoT Rules | Forward every uplink message (telemetry, state, backfill, acks, status) to the ingest Lambda, with an SQS dead letter queue |
+| Lambda | One function per API route plus the ingest function, all TypeScript |
+| DynamoDB | One table for nodes, latest status, history, commands, ownership and rate limits (ADR-0003), encrypted with our KMS key, point in time recovery on |
+| API Gateway | REST API with a Cognito authorizer, request validation, throttling and a regional WAF |
+| Cognito | User accounts, email confirmation, sign-in |
+| S3 and CloudFront | Hosting the web app over HTTPS |
+| Secrets Manager | The LLM API key and the history cursor signing key |
+| CloudWatch and SNS | Logs and alarms (dead letter queue depth, denied publishes) |
+
+Everything is defined in AWS CDK (TypeScript) in `cloud/infra/` and checked with cdk-nag.
+
+### 2.7 APIs
+
+The REST API is documented in `docs/api/openapi.yaml` (OpenAPI 3.1, generated from the
+route table in `shared/src/api/routes.ts`, with every request parameter and response). Base
+path `/v1`.
+
+| Method and path | Auth | Purpose |
+|---|---|---|
+| `GET /health` | no | Liveness check |
+| `GET /nodes` | yes | My nodes with latest readings and control state |
+| `POST /nodes/claim` | yes | Add a node with its node ID and claim code |
+| `GET /nodes/{nodeId}` | yes | One node's detail |
+| `DELETE /nodes/{nodeId}` | yes | Remove a node from my account |
+| `GET /nodes/{nodeId}/history` | yes | Readings over a time range (up to 31 days, paged) |
+| `GET /nodes/{nodeId}/settings`, `PATCH` | yes | Node name and channel/indicator labels |
+| `POST /nodes/{nodeId}/commands` | yes | Send a command (mode, indicator, rule, report interval, identify, start pairing) |
+| `GET /nodes/{nodeId}/commands`, `/commands/{cmdId}` | yes | Recent commands and the result the node reported |
+| `POST /assistant/chat` | yes | Ask the AI assistant (read only) |
+
+Every node route checks that the signed-in user owns that node. A node you don't own gets
+404, the same as a node that doesn't exist. Errors always have the same shape
+`{error: {code, message, requestId}}` with no internal details.
+
+### 2.8 How sensor data reaches the dashboard
+
+1. The node samples its sensors and sends a telemetry frame over the encrypted BLE link.
+2. The gateway checks the frame came from that link's verified node, adds its receive time,
+   and publishes JSON to `autobrew/v1/gw/{gatewayId}/node/{nodeId}/telemetry`.
+3. IoT Core accepts it only because the gateway's certificate and policy allow that topic.
+4. An IoT Rule passes the raw message to the ingest Lambda. Ingest validates it against the
+   shared schema, checks the node is bound to that gateway, and writes a history record
+   (`NODE#id`, `TS#time`) and updates the node's `LATEST` record. A late or duplicate message
+   can never overwrite newer data.
+5. The web app polls `GET /v1/nodes` and `GET /v1/nodes/{nodeId}/history` through
+   CloudFront and API Gateway and shows the readings, the mode, the LED states and the time
+   of the last update.
+
+### 2.9 How a command reaches the correct node
+
+1. The user clicks, for example, "Manual" on a node's page. The web app sends
+   `POST /v1/nodes/{nodeId}/commands`.
+2. API Gateway checks the Cognito token. The Lambda checks it again, checks the user owns the
+   node, validates the command against an allowlist, gives it a sequence number and an
+   expiry, stores it as pending, and publishes it to that node's topic only:
+   `autobrew/v1/gw/{gatewayId}/node/{nodeId}/cmd`.
+3. The gateway takes the node ID from the topic, checks the body names the same node, finds
+   the BLE link whose verified identity is that node, and writes the command frame only to
+   that link. If that node is not connected, it reports `node_unreachable` and never tries
+   another node. If the node's command queue is full it retries a few times first.
+4. The node checks the frame is addressed to its own ID, that the sequence number is new
+   (no replays) and the command is not expired, applies it, and sends an ack with its new
+   state.
+5. The gateway publishes the ack, ingest stores it, and the web app shows "Confirmed by the
+   node" with the state the node reported, or a clear error or timeout. The web app never
+   shows a change as done before the node confirms it.
+
+A command for one node can't change another: the API publishes on one node's topic, the
+gateway routes by verified identity, and the node rejects any frame with someone else's ID.
+
+### 2.10 Authentication and accounts
+
+- Accounts are Amazon Cognito users. Sign-up needs an email address and a password of at
+  least 16 characters, and the email is confirmed with a code. Sign-in uses SRP, so the
+  password itself is never sent.
+- The web app keeps tokens in memory only (never `localStorage`), and signing out clears all
+  cached data.
+- API Gateway's Cognito authorizer rejects requests without a valid access token, and each
+  Lambda verifies the token again with `aws-jwt-verify`. Protected routes return 401
+  without a token.
+- Adding a node needs its node ID and its 16-character claim code (80 bits, printed on the
+  label, stored only as a scrypt hash), so nobody can claim a node by guessing its ID. Claims
+  are rate limited.
+- MFA is off for the course release (ADR-0009).
+
+### 2.11 Web application
+
+React, TypeScript and Vite (`web/`), served from S3 through CloudFront. It works on phones,
+tablets and desktops (we test at 375, 768 and 1280 pixels wide with Playwright and check
+accessibility with axe).
+
+| Page | Address | Sign-in needed |
+|---|---|---|
+| Home (application, sensors, outputs, what runs automatically) | `/` | no |
+| Team (members and what each built) | `/team` | no |
+| References (libraries, APIs, services, AI tools) | `/references` | no |
+| Architecture (diagram of nodes, gateway, AWS and web app) | `/architecture` | no |
+| Sign in, Create account, Confirm email | `/login`, `/register`, `/register/confirm` | no |
+| Dashboard (every node as its own card) | `/dashboard` | yes |
+| Add a node | `/nodes/claim` | yes |
+| Node detail (readings, history, control, alert rules, commands, labels, pairing) | `/nodes/{nodeId}` | yes |
+| Assistant | `/assistant` | yes |
+| Account | `/account` | yes |
+
+The node page shows the device-reported mode and LED states, lets the user switch between
+automatic and manual, turn LEDs on or off in manual mode, edit each alert rule, and shows
+every command's result as reported by the node. Readings that are stale, offline or faulted
+are labelled as such, and any failed request shows a clear message with a retry button.
+
+### 2.12 HTTPS (ECE 513)
+
+- The web app and the API are only reachable over HTTPS. CloudFront redirects HTTP to HTTPS
+  and sends HSTS, a strict Content Security Policy and other security headers.
+- The API is reached at the same CloudFront address (`/v1/...`), so sign-in, data and
+  commands all go over HTTPS. The API Gateway endpoint itself only accepts TLS 1.2 or 1.3.
+- The gateway talks to AWS IoT Core over TLS 1.2 with mutual certificate authentication and
+  a pinned Amazon root CA.
+- Even the local development servers run HTTPS only (ADR-0011).
+- Known limit: the site still uses CloudFront's default certificate, which lets very old
+  clients use TLS 1.1. A custom domain with our own certificate fixes this (threat model,
+  phase 5A refresh).
+
+### 2.13 Offline data recovery (ECE 513)
+
+1. While Wi-Fi or MQTT is down the gateway keeps receiving BLE readings from both nodes and
+   appends each one to a ring buffer in an 8 MiB flash partition. Each record holds the
+   node ID (in the frame), the receive time and the reading. That is room for about 3.8 days
+   of readings from two nodes at one reading every 10 seconds, far more than 5 minutes.
+2. When the connection comes back, the gateway publishes live readings right away and
+   uploads the buffer oldest first to each node's `backfill` topic, in batches of up to 50
+   readings with their original timestamps. A record is deleted only after IoT Core confirms
+   it.
+3. Ingest stores each recovered reading as its own history record (`TS#<original time>`,
+   `src=backfill`). It never touches the node's latest status, so old data can't replace new
+   data, and a reading sent twice is stored once.
+4. The history chart in the web app draws recovered readings as a dashed purple line with
+   hollow markers and counts them, so they are easy to tell apart from live data.
+
+**Status:** this is covered by host tests (flash store, backfill batching, retries), the
+cloud ingest tests and the simulator's "gateway outage and backfill" scenario. **TO FILL:**
+the 5 minute disconnect test on the real gateway, with screenshots of the recovered records
+in DynamoDB and the chart.
+
+### 2.14 AI device assistant (extra credit)
+
+- **Model:** **TO FILL** (the LLM has not been chosen yet). The assistant works with any
+  provider that offers an OpenAI-compatible Chat Completions API. The model ID is set with
+  the CDK context value `llmModelId`, and every answer shows the model ID under it.
+- **How device data gets to the model:** when a user asks a question, the
+  `assistantChat` Lambda first checks the user's token and which nodes they own. It then
+  reads from DynamoDB, for the user's own nodes only, each node's latest readings, mode,
+  LED states, faults and alert rules, the status of its gateway, and the last 24 hours of
+  history summarized per channel (min, max, mean, first, last, hourly means and gaps). This
+  data is put into the prompt as escaped JSON inside a fenced block that the system message
+  says is data, not instructions. Then the model is called.
+- **Read only:** the model gets no tools and the Lambda has no permission to send commands.
+  Device changes still go through the normal authenticated command API.
+- **Answers:** the model must name the device and the values it used. The API fills in the
+  cited values from stored data and drops any citation of a node the user doesn't own. If
+  the data can't answer the question, the answer is "The data doesn't support that." and the
+  web app marks it "Not answered from your data".
+- Limits: 20 questions per 15 minutes and 100 per day per user.
+- Full details, safety controls and the eval results with the mock model are in
+  `docs/assistant.md`.
+
+**Status:** code and tests are merged. It is not turned on in AWS yet because we haven't
+picked the provider.
+
+## 3. File descriptions
+
+Only the files that matter for understanding the system are listed. Each folder also has
+a README with more detail.
+
+### Node firmware (`firmware/node-nrf52840/`)
+
+| File | Purpose |
+|---|---|
+| `src/main.c` | Boot sequence and main loop: sampling, alert rules, command queue, link supervision, watchdog |
+| `src/ble.c` | GATT service, pairing window, passkey security, accept list |
+| `src/sensors.c` | Sensor layer: DS18B20 and SHT30 drivers, simulated sensors, on-chip temperature fallback |
+| `src/indicators.c` | Drives the indicator LEDs and the identify blink |
+| `src/storage.c` | Saves the command counters, settings and pairing passkey in flash |
+| `src/shell_cmds.c` | USB console commands `autobrew label`, `status`, `unpair` |
+| `src/uf2_touch.c` | Reboots into the UF2 bootloader when the USB port is opened at 1200 baud |
+| `src/core/ab_ctrl.c` | Control engine: modes, alert rules, fail-loud faults, link-loss fallback (pure C, host tested) |
+| `src/core/ab_cmd_proc.c` | Command checks in order: decode, target ID, replay, capability, mode, persist, apply |
+| `src/core/ab_util.c` | Settings encoding, value conversion, passkey generation, simulator |
+| `boards/promicro_nrf52840_nrf52840_uf2.overlay` | Pin assignments for LEDs and sensors |
+| `prj.conf`, `overlay-demo.conf`, `overlay-sim.conf` | Build settings: normal, milestone demo (on-chip temperature), simulated sensors |
+
+### Shared BLE protocol (`firmware/protocol/`)
+
+| File | Purpose |
+|---|---|
+| `autobrew_protocol.h` | Every BLE frame, its encoder and decoder, and the rule evaluation, used by both firmwares |
+| `README.md` | GATT layout, frame formats and the command processing order |
+
+### Gateway firmware (`firmware/gateway-esp32s3/`)
+
+| File | Purpose |
+|---|---|
+| `main/gw_app.c` | Core task: connects BLE, MQTT, the router and the offline store; sends acks; retries commands when a node's queue is full |
+| `main/app_main.c`, `main/gw_config.c` | Startup and loading the gateway's configuration and certificates from encrypted flash |
+| `components/router/router.c` | Command routing (which node gets a command) and translation between BLE frames and JSON (pure C, host tested) |
+| `components/ble_central/ble_central.c` | NimBLE central: scanning, bonding, identity checks, discovery, command writes, pairing windows |
+| `components/mqtt_link/mqtt_link.c` | MQTT 5 over mutual TLS to IoT Core with Last Will and reconnect backoff |
+| `components/offline_store/ostore.c`, `ostore_flash.c` | Flash ring buffer for readings during an outage |
+| `components/offline_store/backfill.c` | Uploads buffered readings in batches after reconnecting |
+| `components/timekeeping/` | Keeps UTC time from SNTP and converts receive times |
+| `components/provisioning/provisioning.c` | Wi-Fi setup over BLE and Wi-Fi reconnects |
+| `components/ab_core/` | Bounded JSON writer and parser, topic and ID helpers |
+| `tools/provision_gateway.py` | Builds the encrypted settings image with the gateway's certificate |
+| `test/host/` | Unity tests that run the pure C parts on a PC (`npm run test:gateway`) |
+
+### Cloud backend (`cloud/`)
+
+| File | Purpose |
+|---|---|
+| `lambdas/handlers/api.ts` | Lambda entry point for every API route |
+| `lambdas/handlers/ingest.ts` | Lambda entry point for the IoT Rules |
+| `lambdas/core/router.ts` | Matches a route, checks the token, validates input, checks node ownership |
+| `lambdas/core/handlers.ts` | One handler per API operation |
+| `lambdas/core/commands.ts` | Command path: allowlist, capability check, sequence number, publish to the node's topic |
+| `lambdas/core/ingest.ts` | Validates device messages and writes them to DynamoDB |
+| `lambdas/core/claim-code.ts` | Claim code hashing and checking |
+| `lambdas/core/rate-limits.ts` | Per-user and per-node limits |
+| `lambdas/core/assistant*.ts` | AI assistant: data retrieval, prompt building, answer checks |
+| `lambdas/adapters/aws/` | DynamoDB, IoT publish, Cognito token check, Secrets Manager, logging |
+| `lambdas/adapters/llm/openai-compatible.ts` | The only code that talks to an LLM provider |
+| `infra/lib/*-stack.ts` | CDK stacks: data, auth, IoT, API, web, assistant |
+| `infra/lib/http-security.ts` | One TLS policy and set of security headers for CloudFront and local servers |
+| `infra/lib/waf.ts` | Regional WAF rules for the API |
+| `local/` | Local version of the backend: API server, rule bridge, simulated gateway, Mosquitto config |
+
+### Shared contracts (`shared/src/`)
+
+| File | Purpose |
+|---|---|
+| `device/messages.ts`, `device/command.ts` | Schemas for every MQTT message and command |
+| `catalog.ts` | Sensor kinds, units and ranges |
+| `topics.ts`, `ids.ts` | MQTT topic and ID formats |
+| `storage.ts` | How messages map to DynamoDB items |
+| `api/routes.ts`, `api/dto.ts`, `api/views.ts` | API routes, request and response shapes, item to response mapping |
+
+### Web application (`web/src/`)
+
+| File | Purpose |
+|---|---|
+| `App.tsx` | Routes (each page loads on demand) and app-wide providers |
+| `main.tsx` | Loads `config.json`, picks the sign-in service, starts the app |
+| `auth/cognitoAuth.ts` | Cognito sign-up, confirm and sign-in (SRP), tokens in memory |
+| `api/client.ts`, `api/endpoints.ts`, `api/queries.ts` | API calls, response validation, polling |
+| `pages/DashboardPage.tsx` | One card per node |
+| `pages/NodeDetailPage.tsx` | A node's readings, history, controls, rules, commands and labels |
+| `components/node/ControlPanel.tsx` | Automatic/manual switch and LED buttons, shows only reported state |
+| `components/node/RulesPanel.tsx` | Editing alert rules |
+| `components/node/HistoryChart.tsx` | History chart that marks recovered and missing readings |
+| `pages/AssistantPage.tsx` | AI assistant chat |
+| `pages/HomePage.tsx`, `TeamPage.tsx`, `ReferencesPage.tsx`, `ArchitecturePage.tsx` | Project pages |
+| `content/references.ts`, `content/team.ts` | Text for the References and Team pages |
+| `mocks/`, `dev/DevPanel.tsx` | Simulated backend for development and tests (not in the production build) |
+
+### Tools (`tools/`)
+
+| Folder | Purpose |
+|---|---|
+| `provision/` | Creates a gateway's IoT Thing and certificate and registers nodes in AWS |
+| `simulator/` | Generates realistic device traffic and fault scenarios for tests |
+| `secret-scan/` | Secret scanner used by git hooks, CI and the submission packager |
+| `devca/` | Development certificates for local HTTPS and MQTT |
+
+## 4. Results
+
+### 4.1 What we showed working on real hardware (milestone, Nov 20)
+
+- Account sign-up, email confirmation and sign-in on the deployed site.
+- Adding a node with its claim code and pairing it from the web app.
+- Node to gateway over encrypted BLE, gateway to AWS IoT Core over MQTT 5 with mutual TLS.
+- Readings stored in DynamoDB and shown live on the dashboard.
+- Mode and LED commands from the web app reaching the node.
+- The node read its on-chip temperature for this demo (section 2.2).
+
+### 4.2 Automated test results
+
+Run on 2026-11-30 on the phase 5A branch:
+
+| Suite | Command | Result |
+|---|---|---|
+| Shared contracts | `npm test` (shared) | 88 passed |
+| Cloud backend (unit, CDK stack tests, assistant evals) | `npm test` (cloud) | 168 passed |
+| Web app (unit) | `npm test` (web) | 63 passed |
+| Simulator | `npm test` (simulator) | 100 passed |
+| Secret scanner | `npm test` (secret-scan) | 125 passed |
+| Dev certificates | `npm test` (devca) | 14 passed |
+| Web app end to end at 3 screen sizes | `npm run test:e2e` | 81 passed |
+| Gateway firmware (host, Unity) | `npm run test:gateway` | 44 passed |
+| Node firmware (host) | `npm run test:node-fw` | 17 tests, 2538 checks passed |
+| CDK synth with cdk-nag | `npm run synth` | all 6 stacks synthesize, no cdk-nag errors |
+| API description | `npm run lint:openapi` | valid |
+| Gateway build | `idf.py build` | builds with no warnings |
+
+### 4.3 Screenshots and recorded readings
+
+**TO FILL** before submission (the rubric asks for these):
+
+- [ ] Both nodes on the breadboard (photo).
+- [ ] Dashboard showing both nodes as separate cards.
+- [ ] Automatic control: a reading out of range and the LED on (photo plus dashboard).
+- [ ] Manual control: switching to manual, turning an LED on, the "Confirmed by the node"
+      message.
+- [ ] A command to node A that leaves node B unchanged.
+- [ ] A table of recorded readings from both nodes (from each chart's "Show data table").
+- [ ] HTTPS: the browser padlock and the HTTP to HTTPS redirect.
+- [ ] Offline recovery: the gateway log during the outage, `src=backfill` items in
+      DynamoDB, and the dashed recovered section of the history chart.
+- [ ] AI assistant: an answer about node A, one about node B, and one it can't answer.
+
+## 5. Lessons learned
+
+- We learned that testing the C firmware and the TypeScript cloud against the same contract
+  is worth the effort, because a test that feeds the gateway's real JSON output through the
+  real ingest code caught mismatches before we ever powered a board.
+- We learned that a simulator can't replace hardware for library behavior, since our
+  gateway code passed all of its host tests but failed on the first real node because of how
+  NimBLE reports descriptor handles.
+- We learned to read the limits of a cloud account before designing around a service,
+  because our new AWS account was locked to one Region and that ruled out the CloudFront
+  WAF we had already built.
+- We learned that cheap clone boards do not always match the reference design, as shown by
+  the P0.13 power switch pin that broke USB on our Pro Micro and the press-fit headers that
+  made the reset pin unreliable.
+- We learned that BLE security settings affect each other, because the IO capability we
+  needed for passkey pairing with the nodes stopped the phone from pairing for Wi-Fi setup.
+- We learned that showing only the state a device reports, and never assuming a command
+  worked, makes the app more honest and much easier to debug.
+- We learned that keeping secrets out of the repo is easiest when it is automatic, so
+  certificates are generated into a git-ignored folder and a scanner runs on every commit.
+
+## 6. Challenges and how we solved them
+
+- **The gateway could not subscribe to the node's notifications.** On the first real node
+  every link failed with "missing CCCD". NimBLE's descriptor callback reports the start of
+  the discovery range instead of the characteristic a descriptor belongs to. We fixed it by
+  assigning each descriptor to the closest characteristic value handle below it, which is
+  how GATT lays them out, and then the node bonded and its readings reached DynamoDB.
+- **The breadboard connections were unreliable.** The press-fit headers on our Pro Micro
+  boards made poor contact, so the RST pin did not work reliably and the DS18B20 probe had a
+  contact problem. We added a "1200 baud touch" that reboots the node into its bootloader
+  from the USB port, and for the milestone we used the chip's own temperature sensor so the
+  demo still read a real sensor.
+- **A board pin broke USB.** Following the nice!nano design, we drove P0.13 high to switch
+  on external power, but on our clone that stopped USB from working. We made that pin
+  opt-in and left it untouched by default.
+- **Our AWS account only allowed one Region.** The new account was limited to us-east-2,
+  but a CloudFront WAF can only be created in us-east-1. We wrote ADR-0013, moved every stack
+  to us-east-2, dropped the edge WAF and kept the regional WAF, throttling and Cognito
+  authorizer on the API.
+- **Wi-Fi setup over BLE failed.** The gateway uses the KeyboardOnly IO capability for
+  passkey pairing with the nodes, and with that the provisioning phone app could not pair,
+  so every write failed with "Insufficient Authentication". We turned off forced link
+  encryption for provisioning only. The Wi-Fi password is still protected by Espressif's
+  security scheme 2 (SRP6a and AES-GCM), and node pairing still uses LESC passkey security.
+- **The IoT policy would have refused the gateway.** The gateway publishes its status and
+  its Last Will as retained messages, which IoT Core only allows with `iot:RetainPublish`.
+  We found the missing permission before testing on hardware and granted it on the status
+  topic only.
+- **A test failed only sometimes.** A local test depended on a retained Last Will left on
+  the broker by an earlier run. We reproduced it on purpose and cleared the retained status
+  before each run instead of loosening the test.
+
+## 7. Team contributions
+
+Each row is one part of the project and must add up to 100%. **TO FILL by the team**; we
+did not estimate these.
+
+| Component | Will Bender | Cayden Hearne | Daniel Hoffmeister | Total |
+|---|---|---|---|---|
+| Hardware | __ % | __ % | __ % | 100% |
+| Firmware | __ % | __ % | __ % | 100% |
+| Cloud backend | __ % | __ % | __ % | 100% |
+| Web application | __ % | __ % | __ % | 100% |
+| Documentation | __ % | __ % | __ % | 100% |
+| Demonstrations (videos) | __ % | __ % | __ % | 100% |
+
+Roles: Will Bender (architecture, AWS, web server), Cayden Hearne (electronics and
+mechanical engineering), Daniel Hoffmeister (electronics and AWS).
+
+## 8. References
+
+### Hardware and firmware
+
+- Nordic nRF52840 and nRF Connect SDK: https://www.nordicsemi.com/Products/nRF52840
+- Zephyr RTOS documentation: https://docs.zephyrproject.org/
+- Espressif ESP32-S3 and ESP-IDF: https://www.espressif.com/en/products/socs/esp32-s3 and
+  https://docs.espressif.com/projects/esp-idf/
+- Apache NimBLE (BLE stack in ESP-IDF): https://github.com/apache/mynewt-nimble
+- ESP-MQTT: https://github.com/espressif/esp-mqtt
+- Adafruit nRF52 UF2 bootloader: https://github.com/adafruit/Adafruit_nRF52_Bootloader
+- Unity test framework (bundled with ESP-IDF): https://github.com/ThrowTheSwitch/Unity
+
+### Cloud and APIs
+
+- AWS IoT Core, AWS Lambda, Amazon DynamoDB, Amazon API Gateway, Amazon Cognito, Amazon
+  CloudFront, Amazon S3, AWS Secrets Manager: https://docs.aws.amazon.com/
+- AWS CDK: https://docs.aws.amazon.com/cdk/
+- cdk-nag: https://github.com/cdklabs/cdk-nag
+- AWS SDK for JavaScript v3: https://github.com/aws/aws-sdk-js-v3
+- aws-jwt-verify: https://github.com/awslabs/aws-jwt-verify
+- Powertools for AWS Lambda (TypeScript) logger: https://docs.powertools.aws.dev/lambda/typescript/
+- MQTT.js (local stack and simulated gateway): https://github.com/mqttjs/MQTT.js
+- OpenAI-compatible Chat Completions API (assistant): https://platform.openai.com/docs/api-reference/chat
+- OpenAPI 3.1: https://spec.openapis.org/oas/v3.1.0 and Redocly CLI: https://redocly.com/docs/cli/
+
+### Web application
+
+React, React Router, TanStack Query, Zod, AWS Amplify Auth, Vite, TypeScript, Vitest,
+Testing Library, Mock Service Worker, Playwright and axe-core. Every library with its link
+and what we use it for is on the web app's References page (`/references`, source
+`web/src/content/references.ts`).
+
+### Local development
+
+Docker Compose, Eclipse Mosquitto, DynamoDB Local, cognito-local, NGINX and OpenSSL (links
+on the References page).
+
+### Standards we followed
+
+OWASP ASVS 4.0, ETSI EN 303 645, WCAG 2.1, CycloneDX (SBOM via `npm sbom`).
+
+### Tutorials
+
+**TO FILL:** any tutorials the team followed (for example the course's GitHub and Markdown
+guides).
+
+### AI tools
+
+We used AI models for coding help and web research: Opus 5.5, Astra 6.2, Astra 6, Sol 6.2
+and Sol 6. AI helped with design
+reviews, code, tests and documentation; each of us reviewed and can explain the code we
+submit.
+
+## 9. User manual
+
+### Set up a node
+
+1. Power the node over USB. On its USB console run `autobrew label` to see its node ID and
+   pairing passkey, and write them on its label with its claim code.
+2. Sign in to the web app and choose **Add node**. Enter the node ID and claim code.
+3. Right after adding it, the app shows **Pair with your gateway**. Enter the passkey, then
+   unplug and replug the node within 120 seconds (later, the node's page has **Pair this
+   node again**). The gateway pairs with it and its readings appear.
+
+### Watch a fermentation
+
+- The **Dashboard** shows each node's latest readings, mode, LED states and when it last
+  reported. A node that hasn't reported recently is marked Stale or Offline.
+- Open a node to see its history over 6 hours, 24 hours or 7 days. Recovered readings are
+  dashed, missing readings are marked.
+
+### Control a node
+
+- **Automatic**: the node turns its LEDs on and off from its alert rules.
+- **Manual**: choose Manual, then turn each LED on or off. Changes show as confirmed only
+  after the node reports them.
+- **Alert rules**: on the node page choose **Edit rule** to pick the reading, the trigger
+  (too high, too low, or outside a range), the limits and the hysteresis.
+- **Names and labels**: give the node and each reading and LED a name, for example
+  "Wort temperature".
+
+### Ask the assistant
+
+Open **Assistant** and ask about your fermenters, for example "What is the temperature of
+each fermenter?". It answers from your stored data only and says so when the data can't
+answer the question.

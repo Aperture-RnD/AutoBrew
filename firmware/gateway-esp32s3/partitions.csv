@@ -1,0 +1,21 @@
+# AutoBrew gateway partition table - ESP32-S3-DevKitC-1-N16R8 (16 MB flash).
+# The table itself sits at 0x10000 (CONFIG_PARTITION_TABLE_OFFSET) so a larger Secure Boot v2
+# bootloader fits below it without moving any partition when the release config is enabled.
+# Sizing rationale: README.md "Partition table and offline buffer sizing".
+#  nvs           runtime NVS (Wi-Fi credentials, NimBLE bonds, gateway bond map, boot ID,
+#                offline-store tail). Opened with XTS keys from nvs_keys (encrypted NVS).
+#  nvs_keys      NVS XTS-AES keys, written by tools/provision_gateway.py. "encrypted" means it
+#                is protected by flash encryption once that is enabled (release config).
+#  gw_cfg        provisioning NVS image (gatewayId, MQTT endpoint, client cert/key, pinned CA,
+#                SRP6a salt/verifier). Encrypted with the same keys; read-only at runtime.
+#  offline_store 8 MB raw flash ring buffer (128-byte records) for offline telemetry.
+# Name,          Type, SubType,   Offset,   Size,     Flags
+nvs,             data, nvs,       0x11000,  0x10000,
+otadata,         data, ota,       0x21000,  0x2000,
+phy_init,        data, phy,       0x23000,  0x1000,
+nvs_keys,        data, nvs_keys,  0x24000,  0x1000,   encrypted
+gw_cfg,          data, nvs,       0x25000,  0x6000,
+ota_0,           app,  ota_0,     0x30000,  0x300000,
+ota_1,           app,  ota_1,     0x330000, 0x300000,
+coredump,        data, coredump,  0x630000, 0x10000,
+offline_store,   data, 0x40,      0x640000, 0x800000,

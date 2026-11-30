@@ -1,0 +1,4 @@
+# The root npm workspace owns the single committed lockfile; a lockfile produced by
+# installing this package standalone must never be committed.
+package-lock.json
+dist-check/

@@ -1,0 +1,225 @@
+# AutoBrew CI: secret scanning, workflow lint, Node lint/test/audit, SAST.
+#
+# Supply-chain rules (NIST SSDF PS.1 / PW.7, OWASP ASVS V14):
+#   - Every third-party action is pinned to a full commit SHA (version in a comment);
+#     Dependabot keeps the pins fresh.
+#   - Downloaded tools are pinned by version AND verified against a sha256.
+#   - The default GITHUB_TOKEN is read-only; jobs that upload SARIF get
+#     security-events: write and nothing else.
+#   - Checkout never persists credentials into .git/config.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NODE_VERSION: "24"
+  GITLEAKS_VERSION: "8.30.0"
+  GITLEAKS_SHA256: "79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e"
+  ACTIONLINT_VERSION: "1.7.11"
+  ACTIONLINT_SHA256: "900919a84f2229bac68ca9cd4103ea297abc35e9689ebb842c6e34a3d1b01b0a"
+  SEMGREP_VERSION: "1.182.0"
+
+jobs:
+  secret-scan:
+    name: Secret scan (autobrew-secret-scan + gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write # upload SARIF to code scanning
+      actions: read # required by upload-sarif on private repositories
+    steps:
+      - name: Checkout (full history for the history scan)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # The scanner has zero runtime dependencies (Node type stripping runs the
+      # .ts sources directly), so no npm install is needed here.
+      - name: Scan working tree
+        id: tree
+        continue-on-error: true
+        run: node tools/secret-scan/src/cli.ts tree --sarif sarif/tree.sarif
+
+      - name: Scan full git history
+        id: history
+        continue-on-error: true
+        run: node tools/secret-scan/src/cli.ts history --sarif sarif/history.sarif
+
+      - name: Install gitleaks (pinned + checksum-verified)
+        run: |
+          set -euo pipefail
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/$tarball" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${tarball}"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$tarball" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" version
+
+      - name: gitleaks (history, custom rules)
+        id: gitleaks
+        continue-on-error: true
+        run: |
+          "$RUNNER_TEMP/gitleaks" git --config .gitleaks.toml --redact --no-banner \
+            --report-format sarif --report-path sarif/gitleaks.sarif .
+
+      - name: Upload SARIF to code scanning
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@6f2ac81f5cd81fe351a197ba0b00d91d03cd2aee # v4.39.0
+        with:
+          sarif_file: sarif
+          category: secret-scan
+
+      - name: Fail on any secret finding
+        if: steps.tree.outcome != 'success' || steps.history.outcome != 'success' || steps.gitleaks.outcome != 'success'
+        run: |
+          echo "::error::Secret scan failed (tree=${{ steps.tree.outcome }}, history=${{ steps.history.outcome }}, gitleaks=${{ steps.gitleaks.outcome }}). Rotate any real secret before cleanup."
+          exit 1
+
+  workflow-lint:
+    name: Lint GitHub workflows (actionlint)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install actionlint (pinned + checksum-verified)
+        run: |
+          set -euo pipefail
+          tarball="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/$tarball" \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/${tarball}"
+          echo "${ACTIONLINT_SHA256}  $RUNNER_TEMP/$tarball" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" actionlint
+
+      - name: actionlint
+        run: '"$RUNNER_TEMP/actionlint" -color'
+
+  node:
+    name: Node workspaces (lint, typecheck, test, audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install (lockfile only, no install scripts)
+        run: npm ci --ignore-scripts
+
+      - name: Verify registry signatures / provenance
+        run: npm audit signatures
+
+      - name: Dependency audit (high and critical)
+        run: npm audit --audit-level=high
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Validate workflow schema (action-validator)
+        run: npm run lint:workflows
+
+  semgrep:
+    name: Semgrep SAST (OWASP Top 10 + secrets)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write # upload SARIF to code scanning
+      actions: read # required by upload-sarif on private repositories
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+
+      - name: Install Semgrep (pinned)
+        run: python -m pip install --disable-pip-version-check "semgrep==${SEMGREP_VERSION}"
+
+      - name: Semgrep scan
+        id: semgrep
+        continue-on-error: true
+        run: |
+          semgrep scan --metrics=off --error \
+            --config p/owasp-top-ten --config p/secrets \
+            --sarif --output semgrep.sarif
+
+      - name: Upload SARIF to code scanning
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@6f2ac81f5cd81fe351a197ba0b00d91d03cd2aee # v4.39.0
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
+
+      - name: Fail on Semgrep findings
+        if: steps.semgrep.outcome != 'success'
+        run: |
+          echo "::error::Semgrep reported findings (see code scanning / job log)."
+          exit 1
+
+  # ---- Placeholders filled in by later phases ---------------------------
+  firmware:
+    name: Firmware build + unit tests (placeholder, phases 2F/2G)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Placeholder
+        # TODO(phase 2F): west build + twister/ztest for firmware/node-nrf52840 in the pinned NCS container.
+        # TODO(phase 2G): idf.py build + Unity tests for firmware/gateway-esp32s3 in the pinned ESP-IDF container.
+        # TODO(phase 2F/2G): run `node tools/secret-scan/src/cli.ts artifacts` on the built images.
+        run: echo "Firmware CI not configured yet (phases 2F/2G)."
+
+  cdk-nag:
+    name: CDK synth + cdk-nag (placeholder, phase 2D)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Placeholder
+        # TODO(phase 2D): npm ci && npx cdk synth with cdk-nag AwsSolutions (must be clean),
+        # then `node tools/secret-scan/src/cli.ts artifacts` to scan cloud/cdk.out and web/dist.
+        run: echo "CDK synth/cdk-nag not configured yet (phase 2D)."

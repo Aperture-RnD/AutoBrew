@@ -1,0 +1,63 @@
+/*
+ * AutoBrew node on the "Pro Micro nRF52840" (nice!nano-compatible clone), Zephyr board
+ * target promicro_nrf52840/nrf52840/uf2 (Adafruit UF2 bootloader + S140 v6 layout; the
+ * application is linked at the board's code_partition, 0x26000).
+ *
+ * Wiring (Pro Micro pin names; see README "Wiring"):
+ *   P0.15  on-board LED          indicator 0 (alias ab-ind0)
+ *   P0.24  "D5"/"024" ext. LED   indicator 1 (alias ab-ind1), via 330 ohm to GND
+ *   P0.22  "D4"/"022" 1-Wire     DS18B20 DQ, 4.7 kohm pull-up to 3.3 V (VCC pin)
+ *   P1.00  "D6"/"100" I2C SDA    SHT30 SDA (board default i2c0 pins)
+ *   P0.11  "D7"/"011" I2C SCL    SHT30 SCL
+ */
+
+/ {
+	leds {
+		ext_led: led_1 {
+			gpios = <&gpio0 24 GPIO_ACTIVE_HIGH>;
+			label = "AutoBrew external indicator LED";
+		};
+	};
+
+	/* P0.15 is driven as a GPIO indicator: keep the PWM LED driver off that pin. */
+	pwmleds {
+		status = "disabled";
+	};
+
+	aliases {
+		ab-ind0 = &led0;
+		ab-ind1 = &ext_led;
+	};
+
+	/* Bit-banged 1-Wire bus for the DS18B20 brew probe. */
+	w1_0: w1 {
+		compatible = "zephyr,w1-gpio";
+		gpios = <&gpio0 22 (GPIO_OPEN_DRAIN | GPIO_PULL_UP)>;
+		status = "okay";
+
+		brew_probe: ds18b20 {
+			compatible = "maxim,ds18b20";
+			family-code = <0x28>;
+			resolution = <12>;
+			status = "okay";
+		};
+	};
+};
+
+&pwm0 {
+	status = "disabled";
+};
+
+&i2c0 {
+	clock-frequency = <I2C_BITRATE_STANDARD>;
+
+	ambient: sht3xd@44 {
+		compatible = "sensirion,sht3xd";
+		reg = <0x44>;
+		status = "okay";
+	};
+};
+
+&wdt0 {
+	status = "okay";
+};

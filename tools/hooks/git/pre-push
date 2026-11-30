@@ -1,0 +1,6 @@
+#!/bin/sh
+# AutoBrew pre-push: scan every commit about to be pushed (git's stdin is
+# passed through). Blocks the push on any finding.
+command -v node >/dev/null 2>&1 || { echo "pre-push: node not found; refusing to push unscanned." >&2; exit 1; }
+root="$(git rev-parse --show-toplevel)" || exit 1
+exec node "$root/tools/secret-scan/src/pre-push.ts" "$@"

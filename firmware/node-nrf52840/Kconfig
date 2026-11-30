@@ -1,0 +1,103 @@
+# AutoBrew nRF52840 sensor node. No secrets here: the pairing passkey is generated on the
+# device at first boot (ADR-0006), never configured at build time.
+
+mainmenu "AutoBrew node"
+
+menu "AutoBrew node"
+
+choice AUTOBREW_SENSORS
+	prompt "Sensor driver"
+	default AUTOBREW_SENSORS_HW
+
+config AUTOBREW_SENSORS_HW
+	bool "Real sensors: DS18B20 brew probe (1-Wire) + SHT30 ambient (I2C)"
+	select SENSOR
+	select W1
+	select I2C
+	help
+	  A sensor that is absent or fails reports its channels as faulted, which turns
+	  the alert indicator on (fail-loud).
+
+config AUTOBREW_SENSORS_SIM
+	bool "Simulated sensors (deterministic, no hardware)"
+	help
+	  Same channel layout as the real sensors; values from the ab_sim generator.
+
+endchoice
+
+config AUTOBREW_SAMPLE_PERIOD_S
+	int "Sensor sampling / rule evaluation period (s)"
+	range 2 60
+	default 5
+
+config AUTOBREW_DEFAULT_REPORT_INTERVAL_S
+	int "Default telemetry interval (s), until the cloud sets one"
+	range 5 3600
+	default 10
+
+config AUTOBREW_LINK_LOSS_TIMEOUT_S
+	int "Revert MANUAL to AUTO after this long without the gateway (s)"
+	range 10 3600
+	default 60
+
+config AUTOBREW_SECURITY_TIMEOUT_S
+	int "Disconnect links that are not LESC level 4 after (s)"
+	range 5 60
+	default 30
+
+config AUTOBREW_WDT_TIMEOUT_MS
+	int "Hardware watchdog timeout (ms)"
+	range 5000 120000
+	default 15000
+
+config AUTOBREW_DEFAULT_BREW_LOW_E4
+	int "Default brew-temperature alert band low (ten-thousandths degC)"
+	default 180000
+
+config AUTOBREW_DEFAULT_BREW_HIGH_E4
+	int "Default brew-temperature alert band high (ten-thousandths degC)"
+	default 220000
+
+config AUTOBREW_DEFAULT_BREW_HYST_E4
+	int "Default alert hysteresis (ten-thousandths)"
+	range 1 10000000
+	default 5000
+
+config AUTOBREW_DEFAULT_AMBIENT_HIGH_E4
+	int "Default ambient-temperature alert (indicator 1) above (ten-thousandths degC)"
+	default 280000
+
+config AUTOBREW_BREW_FALLBACK_DIE_TEMP
+	bool "Report the on-chip temperature on the brew channel when no DS18B20 answers"
+	depends on AUTOBREW_SENSORS_HW
+	help
+	  Demo/bring-up aid: a node with no probe connected still reads a real sensor (the
+	  nRF52840 die temperature) and drives its alert rule. Off by default so production
+	  nodes report a missing probe as a fault (fail-loud).
+
+config AUTOBREW_VCC_SWITCH_LEVEL
+	int "Level that switches on the board VCC pin (P0.13), or -1 if not switched"
+	default -1
+	range -1 1
+	help
+	  nice!nano-style Pro Micro nRF52840 boards power the VCC pin (and so the external
+	  sensors) through a MOSFET controlled by P0.13. 1 = drive high to power it, 0 = drive
+	  low, -1 = leave P0.13 alone (boards whose 3.3 V pin is always on).
+
+config AUTOBREW_SHELL
+	bool "Provisioning shell on the USB console (label passkey, bond reset)"
+	default y
+	select SHELL
+
+config AUTOBREW_UF2_TOUCH_RESET
+	bool "Reboot into the UF2 bootloader on a 1200-baud USB serial touch"
+	default y
+	depends on UART_LINE_CTRL
+	help
+	  Lets `copy zephyr.uf2` reflashing work without pressing RST: opening and closing the
+	  USB serial port at 1200 baud reboots into the Adafruit UF2 bootloader (src/uf2_touch.c).
+	  Requires physical USB access, like a double reset. Disable for a locked-down build.
+
+endmenu
+
+source "Kconfig.zephyr"

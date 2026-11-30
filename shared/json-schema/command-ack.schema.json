@@ -1,0 +1,286 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:autobrew:wire:v1:command-ack",
+  "title": "AutoBrew wire v1 command-ack",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 1
+        },
+        "gatewayId": {
+          "type": "string",
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{1,30})[a-z0-9]$"
+        },
+        "nodeId": {
+          "type": "string",
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{1,30})[a-z0-9]$"
+        },
+        "cmdId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "ts": {
+          "type": "integer",
+          "minimum": 1704067200000,
+          "maximum": 4102444800000
+        },
+        "origin": {
+          "type": "string",
+          "const": "node"
+        },
+        "result": {
+          "type": "string",
+          "enum": [
+            "applied",
+            "rejected"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "invalid",
+            "unsupported",
+            "out_of_range",
+            "replay",
+            "expired",
+            "wrong_mode",
+            "wrong_target",
+            "busy",
+            "node_unreachable",
+            "internal",
+            "pairing_failed"
+          ]
+        },
+        "reportedState": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "manual"
+              ]
+            },
+            "outputs": {
+              "maxItems": 4,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "led",
+                      "buzzer",
+                      "rgb_led",
+                      "display"
+                    ]
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "off",
+                      "on"
+                    ]
+                  },
+                  "level": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "state"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "rules": {
+              "maxItems": 4,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "output": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3
+                  },
+                  "ch": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 7
+                  },
+                  "trigger": {
+                    "type": "string",
+                    "enum": [
+                      "above",
+                      "below",
+                      "outside"
+                    ]
+                  },
+                  "low": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": -200000,
+                        "maximum": 200000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "high": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": -200000,
+                        "maximum": 200000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "hysteresis": {
+                    "type": "number",
+                    "minimum": 0.0001,
+                    "maximum": 1000
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "output",
+                  "ch",
+                  "trigger",
+                  "low",
+                  "high",
+                  "hysteresis",
+                  "enabled"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "faults": {
+              "maxItems": 16,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "sensor_fault",
+                  "sensor_out_of_range",
+                  "output_fault",
+                  "link_loss_fallback",
+                  "low_battery",
+                  "watchdog_reset",
+                  "config_invalid"
+                ]
+              }
+            }
+          },
+          "required": [
+            "mode",
+            "outputs",
+            "rules",
+            "faults"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "v",
+        "gatewayId",
+        "nodeId",
+        "cmdId",
+        "seq",
+        "ts",
+        "origin",
+        "result",
+        "reportedState"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "v": {
+          "type": "number",
+          "const": 1
+        },
+        "gatewayId": {
+          "type": "string",
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{1,30})[a-z0-9]$"
+        },
+        "nodeId": {
+          "type": "string",
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{1,30})[a-z0-9]$"
+        },
+        "cmdId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "ts": {
+          "type": "integer",
+          "minimum": 1704067200000,
+          "maximum": 4102444800000
+        },
+        "origin": {
+          "type": "string",
+          "const": "gateway"
+        },
+        "result": {
+          "type": "string",
+          "enum": [
+            "applied",
+            "rejected"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "invalid",
+            "expired",
+            "node_unreachable",
+            "busy",
+            "pairing_failed",
+            "internal"
+          ]
+        }
+      },
+      "required": [
+        "v",
+        "gatewayId",
+        "nodeId",
+        "cmdId",
+        "seq",
+        "ts",
+        "origin",
+        "result"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

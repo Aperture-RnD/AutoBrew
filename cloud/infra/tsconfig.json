@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    // aws-cdk-lib's interfaces are not written for exactOptionalPropertyTypes (every
+    // optional prop would need `| undefined`); everything else stays as strict as the rest
+    // of cloud/.
+    "exactOptionalPropertyTypes": false
+  },
+  "include": ["bin/**/*.ts", "lib/**/*.ts", "test/**/*.ts"]
+}

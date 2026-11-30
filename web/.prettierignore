@@ -1,0 +1,10 @@
+dist
+dist-e2e
+coverage
+test-results
+playwright-report
+blob-report
+mock-public/mockServiceWorker.js
+node_modules
+dist-local
+test-results-local

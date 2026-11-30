@@ -1,0 +1,54 @@
+# =============================================================================
+# AutoBrew local broker ACL. Default is DENY: anything not granted here is refused.
+#
+# Identity (%u) = client certificate CN (use_identity_as_username). The dev CA only issues
+#   * gateway certs: CN = gatewayId  (alphabet [a-z0-9-], see shared/src/ids.ts)
+#   * service certs: CN = svc.<name> (contains '.', so it can never equal a gatewayId)
+#
+# GATEWAYS — mirrors the per-gateway AWS IoT policy in docs/architecture.md §4 exactly
+# (${iot:Connection.Thing.ThingName} -> %u, policy `*` in one level -> `+`). A gateway can
+# only publish uplinks under its OWN gateway ID and only receive commands addressed to
+# its own nodes. It can never publish `cmd` (only the cloud can). The ingest path then
+# additionally checks the node is bound to that gateway (NODE#id/META).
+# cloud/local/test/acl-policy.test.ts fails if these lines drift from the IoT policy.
+# =============================================================================
+pattern write autobrew/v1/gw/%u/node/+/telemetry
+pattern write autobrew/v1/gw/%u/node/+/state
+pattern write autobrew/v1/gw/%u/node/+/backfill
+pattern write autobrew/v1/gw/%u/node/+/cmd/ack
+pattern write autobrew/v1/gw/%u/status
+pattern read autobrew/v1/gw/%u/node/+/cmd
+
+# NOTE: `pattern` lines apply to every identity, including services. For a service the
+# expanded topics (autobrew/v1/gw/svc.<name>/...) are not contract topics: parseTopic()
+# rejects them because '.' is outside the ID alphabet, so they grant nothing useful.
+
+# -----------------------------------------------------------------------------
+# SERVICES (local stand-ins for AWS-internal paths; least privilege each)
+# -----------------------------------------------------------------------------
+
+# Rule-bridge = the IoT Rule. Reads every uplink kind from every gateway; writes nothing.
+user svc.rule-bridge
+topic read autobrew/v1/gw/+/node/+/telemetry
+topic read autobrew/v1/gw/+/node/+/state
+topic read autobrew/v1/gw/+/node/+/backfill
+topic read autobrew/v1/gw/+/node/+/cmd/ack
+topic read autobrew/v1/gw/+/status
+
+# Integration-test observer/bridge: same read-only rights as the rule-bridge, separate
+# identity so tests never take over the running bridge's session.
+user svc.itest
+topic read autobrew/v1/gw/+/node/+/telemetry
+topic read autobrew/v1/gw/+/node/+/state
+topic read autobrew/v1/gw/+/node/+/backfill
+topic read autobrew/v1/gw/+/node/+/cmd/ack
+topic read autobrew/v1/gw/+/status
+
+# Local API server (phase 2D) = IoT Data-plane publish of commands. Publish-only, cmd only
+# (mirrors the sendCommand Lambda's iot:Publish on autobrew/v1/gw/*/node/*/cmd).
+user svc.api
+topic write autobrew/v1/gw/+/node/+/cmd
+
+# Container health check: may read one broker statistic, nothing else.
+user svc.healthcheck
+topic read $SYS/broker/uptime

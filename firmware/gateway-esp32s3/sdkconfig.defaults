@@ -1,0 +1,83 @@
+# AutoBrew gateway - reviewed, secret-free build defaults (the generated `sdkconfig` is
+# git-ignored). NEVER put Wi-Fi credentials, endpoints, certificates or keys here: they are
+# loaded at runtime from encrypted NVS (see README.md "Provisioning").
+# Irreversible eFuse features (Secure Boot, flash encryption, HMAC-key NVS encryption) are
+# deliberately NOT enabled here; see sdkconfig.release.defaults + README "Hardening".
+
+# ---- Target / board: ESP32-S3-DevKitC-1-N16R8 ----
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+# 8 MB octal PSRAM (uses GPIO35-37: never assign those pins).
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_SPIRAM_USE_MALLOC=y
+CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
+
+# ---- Partitions ----
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_PARTITION_TABLE_OFFSET=0x10000
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# ---- Compiler hardening ----
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+CONFIG_COMPILER_STACK_CHECK_MODE_STRONG=y
+CONFIG_COMPILER_WARN_WRITE_STRINGS=y
+CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y
+CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
+CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+
+# ---- Watchdogs (task WDT panics -> reboot; the core task subscribes and feeds it) ----
+CONFIG_ESP_TASK_WDT_EN=y
+CONFIG_ESP_TASK_WDT_INIT=y
+CONFIG_ESP_TASK_WDT_PANIC=y
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=15
+CONFIG_ESP_INT_WDT=y
+
+# ---- Logging: INFO by default; secrets are never logged at any level ----
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+CONFIG_BOOTLOADER_LOG_LEVEL_WARN=y
+
+# ---- Bluetooth: NimBLE, central for nodes + peripheral only during Wi-Fi provisioning ----
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=y
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=y
+CONFIG_BT_NIMBLE_ROLE_BROADCASTER=y
+# 2 node links + 1 pairing link.
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=3
+CONFIG_BT_NIMBLE_MAX_BONDS=4
+CONFIG_BT_NIMBLE_NVS_PERSIST=y
+CONFIG_BT_NIMBLE_SECURITY_ENABLE=y
+# LE Secure Connections only; legacy pairing compiled out (ADR-0006).
+CONFIG_BT_NIMBLE_SM_LEGACY=n
+CONFIG_BT_NIMBLE_SM_SC=y
+CONFIG_BT_NIMBLE_SM_SC_ONLY=1
+CONFIG_BT_NIMBLE_SM_SC_DEBUG_KEYS=n
+CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=247
+CONFIG_BT_NIMBLE_LOG_LEVEL_WARNING=y
+
+# ---- Wi-Fi provisioning over BLE (security2 / SRP6a; app layer) ----
+CONFIG_WIFI_PROV_BLE_SEC_CONN=y
+# Not forced (team decision 2026-11-20): the gateway's BLE IO capability is KeyboardOnly
+# (node passkey entry), so a phone/PC provisioner cannot complete link-layer pairing with it
+# and every write failed with "Insufficient Authentication". Confidentiality and
+# authentication of the Wi-Fi credentials come from security2 itself (SRP6a with the PoP,
+# then AES-GCM session keys). Node pairing keeps LESC passkey security.
+CONFIG_WIFI_PROV_BLE_FORCE_ENCRYPTION=n
+CONFIG_WIFI_PROV_AUTOSTOP_TIMEOUT=30
+
+# ---- MQTT: version 5, TLS transport only ----
+CONFIG_MQTT_PROTOCOL_5=y
+CONFIG_MQTT_TRANSPORT_SSL=y
+CONFIG_MQTT_TRANSPORT_WEBSOCKET=n
+
+# ---- TLS: >= 1.2, pinned CA only (no built-in bundle fallback) ----
+CONFIG_MBEDTLS_SSL_PROTO_TLS1_2=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=n
+CONFIG_ESP_TLS_INSECURE=n

@@ -1,0 +1,68 @@
+{
+  "name": "autobrew",
+  "version": "0.0.0",
+  "private": true,
+  "description": "AutoBrew IoT fermentation monitor/controller (ECE 513) - npm workspaces root",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "shared",
+    "cloud",
+    "web",
+    "tools/*"
+  ],
+  "scripts": {
+    "scan:secrets": "node tools/secret-scan/src/cli.ts tree",
+    "scan:staged": "node tools/secret-scan/src/cli.ts staged",
+    "scan:history": "node tools/secret-scan/src/cli.ts history",
+    "scan:artifacts": "node tools/secret-scan/src/cli.ts artifacts",
+    "hooks:install": "node tools/hooks/git/install.mjs",
+    "package:submission": "node tools/secret-scan/src/package-submission.ts",
+    "sbom": "node -e \"require('node:fs').mkdirSync('submission',{recursive:true})\" && npm sbom --sbom-format cyclonedx --sbom-type application --package-lock-only > submission/autobrew-sbom.cdx.json",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test --workspaces --if-present",
+    "format:check": "npm run format:check --workspaces --if-present",
+    "lint:workflows": "action-validator .github/workflows/ci.yml",
+    "build:shared": "npm run build -w shared",
+    "build:simulator": "tsc -p shared/tsconfig.build.json && tsc -p tools/simulator/tsconfig.build.json",
+    "sim": "tsc -p shared/tsconfig.build.json && tsc -p tools/simulator/tsconfig.build.json && node tools/simulator/dist/cli.js",
+    "check:contracts": "npm run check:artifacts -w shared",
+    "lint:openapi": "redocly lint docs/api/openapi.yaml",
+    "dev:web": "npm run dev -w web",
+    "dev:web:local": "npm run dev:local -w web",
+    "build:web": "npm run build -w web",
+    "test:web": "npm test -w web",
+    "test:e2e": "npm run test:e2e -w web",
+    "test:e2e:local": "npm run test:e2e:local -w web",
+    "devca": "node tools/devca/src/cli.ts",
+    "local:up": "npm run build:simulator && node cloud/local/stack/stack.ts up",
+    "local:down": "node cloud/local/stack/stack.ts down",
+    "local:reset": "node cloud/local/stack/stack.ts reset",
+    "local:status": "node cloud/local/stack/stack.ts status",
+    "local:seed": "node cloud/local/seed/main.ts",
+    "local:bridge": "node cloud/local/rule-bridge/main.ts",
+    "local:sim": "node cloud/local/sim-gateway/main.ts",
+    "local:api": "node cloud/local/api-server/main.ts",
+    "synth": "npm run synth -w cloud",
+    "test:local": "npm run test:local -w cloud",
+    "local:verify-broker": "node cloud/local/stack/verify-broker.ts",
+    "provision": "node tools/provision/provision.ts",
+    "test:gateway": "node firmware/gateway-esp32s3/test/host/run.mjs",
+    "test:node-fw": "node firmware/node-nrf52840/tests/host/run.mjs"
+  },
+  "devDependencies": {
+    "@action-validator/cli": "0.6.0",
+    "@action-validator/core": "0.6.0",
+    "@redocly/cli": "2.58.1"
+  },
+  "prettier": {
+    "printWidth": 100,
+    "singleQuote": false,
+    "trailingComma": "all",
+    "endOfLine": "lf"
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "$comment": "Reviewed secret-scan suppressions. Each entry: exact repo-relative path, exact rule id, the 24-hex fingerprint printed by the scanner, and a justification (>= 15 chars). No wildcards. Every change to this file needs review.",
+  "entries": []
+}

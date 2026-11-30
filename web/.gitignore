@@ -1,0 +1,9 @@
+# Build output and test artifacts
+dist/
+dist-e2e/
+test-results/
+playwright-report/
+blob-report/
+coverage/
+dist-local/
+test-results-local/

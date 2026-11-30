@@ -1,0 +1,226 @@
+# =============================================================================
+# AutoBrew local stack (phase 2C): an offline stand-in for AWS that keeps the
+# security model — mTLS + per-gateway ACLs (IoT Core), JWT auth (Cognito), and the
+# single-table DynamoDB layout.
+#
+#   npm run local:up      devca (if needed) -> compose up --wait -> seed
+#   npm run local:down    stop (data kept in named volumes)
+#   npm run local:reset   stop and DELETE all local data (volumes)
+#
+# Rules for this file (CLAUDE.md §1.1):
+#   * no credentials, keys or certs inline: TLS material is mounted read-only from
+#     git-ignored secrets/devca/ (created by `npm run devca`)
+#   * every image pinned by digest (tag kept for readability)
+#   * every port bound to 127.0.0.1, except MQTT 8883, which the ESP32 gateway must
+#     reach over the LAN (override with AUTOBREW_MQTT_BIND=127.0.0.1 if you have no
+#     hardware attached)
+#   * the plain-text MQTT port 1883 is never configured or published
+# =============================================================================
+name: autobrew-local
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  restart: unless-stopped
+  logging:
+    driver: local
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  # ---------------------------------------------------------------------------
+  # MQTT broker — stand-in for AWS IoT Core. Config + ACL are tracked (no secrets);
+  # certs come from secrets/devca/mosquitto (broker key, MQTT CA cert, health-check
+  # identity). The CA private key is never mounted into any container.
+  # ---------------------------------------------------------------------------
+  mosquitto:
+    <<: *hardening
+    image: eclipse-mosquitto:2.0.22@sha256:09b62ff32c2e7b64d4b431b9a89236073289b68db273de2b089edeb9b0d92b5c
+    # Run as the image's unprivileged mosquitto user from the start (8883 > 1024).
+    user: "1883:1883"
+    read_only: true
+    ports:
+      - "${AUTOBREW_MQTT_BIND:-0.0.0.0}:8883:8883"
+    volumes:
+      - ./cloud/local/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./cloud/local/mosquitto/acl:/mosquitto/config/acl:ro
+      - ./secrets/devca/mosquitto:/mosquitto/certs:ro
+      - mosquitto-data:/mosquitto/data
+    tmpfs:
+      - /tmp:size=8m
+    healthcheck:
+      # A real mTLS round trip as svc.healthcheck (ACL: may read $SYS/broker/uptime only).
+      test:
+        - CMD
+        - mosquitto_sub
+        - -h
+        - localhost
+        - -p
+        - "8883"
+        - --cafile
+        - /mosquitto/certs/ca.crt
+        - --cert
+        - /mosquitto/certs/healthcheck.crt
+        - --key
+        - /mosquitto/certs/healthcheck.key
+        - -t
+        - $$SYS/broker/uptime
+        - -C
+        - "1"
+        - -W
+        - "5"
+      interval: 10s
+      timeout: 8s
+      retries: 6
+      start_period: 5s
+
+  # ---------------------------------------------------------------------------
+  # DynamoDB Local — stand-in for the AutoBrew table. Loopback only. The table, GSI1 and
+  # TTL are created by `npm run local:seed` (cloud/local/table/).
+  # ---------------------------------------------------------------------------
+  dynamodb-init:
+    # One-shot: the image has no data dir, so a fresh named volume is root-owned; hand it
+    # to the image's unprivileged user. Uses the same pinned image (no extra pull).
+    image: amazon/dynamodb-local:3.3.1@sha256:ff89bd48ff32cd8d9be5fee8873b65b8854dc408f1afe881be6eb00247bc0dab
+    user: root
+    # Mounted at /data: /home/dynamodblocal is mode 700, and root without CAP_DAC_OVERRIDE
+    # can't traverse it. Ownership is all that matters, not the mount path.
+    entrypoint: ["chown", "dynamodblocal:dynamodblocal", "/data"]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+    network_mode: none
+    volumes:
+      - dynamodb-data:/data
+    restart: "no"
+
+  dynamodb:
+    <<: *hardening
+    image: amazon/dynamodb-local:3.3.1@sha256:ff89bd48ff32cd8d9be5fee8873b65b8854dc408f1afe881be6eb00247bc0dab
+    depends_on:
+      dynamodb-init:
+        condition: service_completed_successfully
+    command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-dbPath", "/home/dynamodblocal/data"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - dynamodb-data:/home/dynamodblocal/data
+    healthcheck:
+      # TCP probe with bash's /dev/tcp (the image has bash; no extra tools needed).
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  # ---------------------------------------------------------------------------
+  # cognito-local — stand-in for the Cognito user pool. NOT published on any host port:
+  # it is reachable only through `tls-proxy` (HTTPS, ADR-0011) on the internal network
+  # `cognito-internal`. Pool, app client (no secret) and demo user are created by
+  # `npm run local:seed`.
+  # DEVIATION (documented in docs/local-dev.md): cognito-local implements only
+  # USER_PASSWORD_AUTH, not SRP; its token-signing key is public.
+  # ---------------------------------------------------------------------------
+  cognito-init:
+    # One-shot: seed the issuer config into the data volume and give it to the `node` user.
+    image: jagregory/cognito-local:5.3.0@sha256:a5ad30d01da5016a38535a717f6e1642d1b37f886a7b17e90b67f6e5ad134831
+    user: root
+    entrypoint:
+      - sh
+      - -c
+      # Root has only CAP_CHOWN here (no DAC_OVERRIDE), so take ownership back before writing.
+      - chown -R root:root /app/.cognito && cp /seed/config.json /app/.cognito/config.json && chown -R node:node /app/.cognito
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+    network_mode: none
+    volumes:
+      - ./cloud/local/cognito/config.json:/seed/config.json:ro
+      - cognito-data:/app/.cognito
+    restart: "no"
+
+  cognito:
+    <<: *hardening
+    image: jagregory/cognito-local:5.3.0@sha256:a5ad30d01da5016a38535a717f6e1642d1b37f886a7b17e90b67f6e5ad134831
+    user: node
+    depends_on:
+      cognito-init:
+        condition: service_completed_successfully
+    read_only: true
+    # No `ports:` — only the TLS proxy can reach it (internal network, no egress).
+    networks:
+      - cognito-internal
+    volumes:
+      - cognito-data:/app/.cognito
+    tmpfs:
+      - /tmp:size=16m
+    healthcheck:
+      # In-container loopback probe; never leaves the container.
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:9229/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
+  # ---------------------------------------------------------------------------
+  # tls-proxy — HTTPS front end for cognito-local (ADR-0011), loopback only, so the issuer,
+  # the JWKS and every sign-in call are HTTPS like Cognito in AWS. nginx.conf is RENDERED
+  # by `npm run local:up` from the shared HTTPS policy (cloud/infra/lib/http-security.ts →
+  # cloud/local/tls-proxy/render.ts → .docker-data/tls-proxy/nginx.conf): TLS 1.2+ with
+  # the CloudFront TLSv1.2_2021 suites, the shared security headers, a Host allow-list
+  # (421), CORS for the local web origin only, no response at all to plain HTTP. Its own
+  # cert/key (secrets/devca/tls-proxy, issued by the name-constrained dev HTTPS CA) are
+  # mounted read-only; no other key material is.
+  # ---------------------------------------------------------------------------
+  tls-proxy:
+    <<: *hardening
+    image: nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+    user: "101:101"
+    read_only: true
+    # Skip the image's entrypoint scripts (they rewrite config files); run nginx directly.
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    depends_on:
+      cognito:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:9229:8443"
+    networks:
+      - default
+      - cognito-internal
+    volumes:
+      - ./.docker-data/tls-proxy/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./secrets/devca/tls-proxy:/etc/nginx/certs:ro
+    tmpfs:
+      - /tmp:size=8m,uid=101,gid=101
+    healthcheck:
+      # Liveness of the nginx master (the image has no TLS client that could verify our
+      # CA, and verification is never disabled); `local:up` then seeds THROUGH the proxy,
+      # which proves TLS end to end.
+      test: ["CMD-SHELL", "kill -0 $$(cat /tmp/nginx.pid)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
+
+networks:
+  # cognito-local ↔ tls-proxy only; `internal` = no route to the host or the Internet.
+  cognito-internal:
+    internal: true
+
+volumes:
+  mosquitto-data:
+  dynamodb-data:
+  cognito-data:

@@ -1,0 +1,41 @@
+{
+  "name": "@autobrew/simulator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Deterministic, transport-agnostic AutoBrew device simulator: virtual gateways and nodes, command responder, fault scenarios, and an API-shaped mock backend.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "autobrew-sim": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint . && tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "sim": "node dist/cli.js"
+  },
+  "dependencies": {
+    "@autobrew/shared": "0.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.1",
+    "eslint": "10.12.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.71.1",
+    "vitest": "5.0.3"
+  }
+}

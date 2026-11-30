@@ -1,0 +1,47 @@
+menu "AutoBrew gateway"
+
+    config AB_SNTP_SERVER
+        string "SNTP server"
+        default "pool.ntp.org"
+        help
+            Time server used to stamp readings in UTC. Not a secret. Until the first sync,
+            readings are stored offline with monotonic time + boot ID and corrected later.
+
+    config AB_MQTT_KEEPALIVE_S
+        int "MQTT keep-alive (s)"
+        range 30 1200
+        default 60
+
+    config AB_RECONNECT_BASE_MS
+        int "Reconnect backoff base (ms) for Wi-Fi, MQTT and BLE"
+        range 100 10000
+        default 1000
+
+    config AB_RECONNECT_MAX_MS
+        int "Reconnect backoff ceiling (ms)"
+        range 5000 600000
+        default 60000
+
+    config AB_BACKFILL_INTERVAL_MS
+        int "Minimum interval between backfill windows (ms)"
+        range 100 60000
+        default 500
+        help
+            Rate limit for draining the offline buffer after a reconnect. Each window holds
+            up to 4 batches of <= 50 readings; live telemetry always goes first.
+
+    config AB_STATUS_INTERVAL_S
+        int "Gateway status refresh interval (s)"
+        range 30 3600
+        default 300
+
+    config AB_REPROVISION_GPIO
+        int "GPIO held low at boot for 3 s to erase Wi-Fi credentials (-1 = disabled)"
+        range -1 48
+        default 0
+        help
+            GPIO0 is the BOOT button on the ESP32-S3-DevKitC-1. Holding it during the first
+            3 s after reset clears the stored Wi-Fi network so it can be re-provisioned over
+            BLE. Never use GPIO35-37 (octal PSRAM).
+
+endmenu
