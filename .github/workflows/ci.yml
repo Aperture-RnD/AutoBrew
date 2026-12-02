@@ -84,12 +84,27 @@ jobs:
           "$RUNNER_TEMP/gitleaks" git --config .gitleaks.toml --redact --no-banner \
             --report-format sarif --report-path sarif/gitleaks.sarif .
 
-      - name: Upload SARIF to code scanning
+      # Code scanning accepts one run per category, so each report is uploaded on its own.
+      - name: Upload SARIF (working tree)
         if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         uses: github/codeql-action/upload-sarif@6f2ac81f5cd81fe351a197ba0b00d91d03cd2aee # v4.39.0
         with:
-          sarif_file: sarif
-          category: secret-scan
+          sarif_file: sarif/tree.sarif
+          category: secret-scan-tree
+
+      - name: Upload SARIF (history)
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@6f2ac81f5cd81fe351a197ba0b00d91d03cd2aee # v4.39.0
+        with:
+          sarif_file: sarif/history.sarif
+          category: secret-scan-history
+
+      - name: Upload SARIF (gitleaks)
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@6f2ac81f5cd81fe351a197ba0b00d91d03cd2aee # v4.39.0
+        with:
+          sarif_file: sarif/gitleaks.sarif
+          category: secret-scan-gitleaks
 
       - name: Fail on any secret finding
         if: steps.tree.outcome != 'success' || steps.history.outcome != 'success' || steps.gitleaks.outcome != 'success'
@@ -143,6 +158,11 @@ jobs:
 
       - name: Dependency audit (high and critical)
         run: npm audit --audit-level=high
+
+      # Type-aware lint, typecheck and tests resolve @autobrew/shared and
+      # @autobrew/simulator through their dist/ folders, which are not in git.
+      - name: Build shared packages
+        run: npm run build:simulator
 
       - name: Format check
         run: npm run format:check

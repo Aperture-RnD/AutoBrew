@@ -6,6 +6,9 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    # Wait a week before proposing a new release, so a bad or malicious one can be caught first.
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 10
     versioning-strategy: increase
     groups:
@@ -20,6 +23,9 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    # Wait a week before proposing a new release, so a bad or malicious one can be caught first.
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]

@@ -151,6 +151,9 @@ def main() -> None:
     py = sys.executable
     keys = out / "nvs_keys.bin"
     if args.rotate_keys or not keys.is_file():
+        # Argument list without a shell, our own interpreter, and the operator's own paths:
+        # nothing here can be read as a command.
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args
         r = subprocess.run([py, "-m", "esp_idf_nvs_partition_gen", "generate-key", "--keyfile", "nvs_keys.bin",
                             "--outdir", str(out)], check=False, capture_output=True, text=True)
         generated = out / "keys" / "nvs_keys.bin"
@@ -189,6 +192,9 @@ def main() -> None:
     ]
     write_private(csv, ("\n".join(lines) + "\n").encode())
     image = out / "gw_cfg.bin"
+    # Argument list without a shell, our own interpreter, and the operator's own paths:
+    # nothing here can be read as a command.
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args
     r = subprocess.run([py, "-m", "esp_idf_nvs_partition_gen", "encrypt", str(csv), "gw_cfg.bin", hex(GW_CFG_SIZE),
                         "--inputkey", str(keys), "--outdir", str(out)], check=False, capture_output=True, text=True)
     csv.unlink(missing_ok=True)  # it names the secret files; no need to keep it
