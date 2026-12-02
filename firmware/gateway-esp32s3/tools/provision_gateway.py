@@ -42,6 +42,10 @@ GW_CFG_SIZE = 0x6000
 NVS_KEYS_OFFSET = 0x24000
 GW_CFG_OFFSET = 0x25000
 SRP_USERNAME = "wifiprov"
+# NVS generator commands. Every argument is fixed: the tool runs inside the output directory, so
+# no user-supplied path is ever part of a command line.
+NVS_GENERATE_KEY = ("generate-key", "--keyfile", "nvs_keys.bin", "--outdir", ".")
+NVS_ENCRYPT = ("encrypt", "gw_cfg.csv", "gw_cfg.bin", hex(GW_CFG_SIZE), "--inputkey", "nvs_keys.bin", "--outdir", ".")
 # Must match the static buffers in main/gw_config.c (PEM + NUL).
 LIMITS = {"client_crt": 4095, "client_key": 3071, "ca_crt": 4095}
 
@@ -114,6 +118,16 @@ def write_private(path: Path, data: bytes) -> None:
         pass
 
 
+def run_nvs_tool(out: Path, command: tuple[str, ...]) -> subprocess.CompletedProcess[str]:
+    """Runs one of the fixed NVS_* commands with `out` as the working directory.
+
+    -I (isolated mode) keeps that directory off Python's import path, so a stray .py file
+    there can never be loaded in place of a real module.
+    """
+    return subprocess.run([sys.executable, "-I", "-m", "esp_idf_nvs_partition_gen", *command],
+                          cwd=out, check=False, capture_output=True, text=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--gateway-id", required=True, help="= MQTT client ID = cert CN = IoT Thing name")
@@ -148,14 +162,9 @@ def main() -> None:
     for name, path in files.items():
         check_pem(name, path)
 
-    py = sys.executable
     keys = out / "nvs_keys.bin"
     if args.rotate_keys or not keys.is_file():
-        # Argument list without a shell, our own interpreter, and the operator's own paths:
-        # nothing here can be read as a command.
-        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args
-        r = subprocess.run([py, "-m", "esp_idf_nvs_partition_gen", "generate-key", "--keyfile", "nvs_keys.bin",
-                            "--outdir", str(out)], check=False, capture_output=True, text=True)
+        r = run_nvs_tool(out, NVS_GENERATE_KEY)
         generated = out / "keys" / "nvs_keys.bin"
         if r.returncode != 0 or not generated.is_file():
             fail("NVS key generation failed")
@@ -192,11 +201,7 @@ def main() -> None:
     ]
     write_private(csv, ("\n".join(lines) + "\n").encode())
     image = out / "gw_cfg.bin"
-    # Argument list without a shell, our own interpreter, and the operator's own paths:
-    # nothing here can be read as a command.
-    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args
-    r = subprocess.run([py, "-m", "esp_idf_nvs_partition_gen", "encrypt", str(csv), "gw_cfg.bin", hex(GW_CFG_SIZE),
-                        "--inputkey", str(keys), "--outdir", str(out)], check=False, capture_output=True, text=True)
+    r = run_nvs_tool(out, NVS_ENCRYPT)
     csv.unlink(missing_ok=True)  # it names the secret files; no need to keep it
     if r.returncode != 0 or not image.is_file():
         fail("NVS image generation failed (nvs_partition_gen exit %d)" % r.returncode)
