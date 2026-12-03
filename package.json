@@ -57,7 +57,7 @@
   "devDependencies": {
     "@action-validator/cli": "0.6.0",
     "@action-validator/core": "0.6.0",
-    "@redocly/cli": "2.58.1"
+    "@redocly/cli": "2.83.0"
   },
   "prettier": {
     "printWidth": 100,
