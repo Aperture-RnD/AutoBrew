@@ -25,7 +25,7 @@
     "@aws-sdk/client-iot": "3.1149.0",
     "@aws-sdk/client-iot-data-plane": "3.1149.0",
     "@aws-sdk/client-secrets-manager": "3.1149.0",
-    "@aws-sdk/client-sqs": "3.1149.0",
+    "@aws-sdk/client-sqs": "3.1178.0",
     "@aws-sdk/lib-dynamodb": "3.1149.0",
     "aws-cdk-lib": "2.273.0",
     "aws-jwt-verify": "5.2.1",
