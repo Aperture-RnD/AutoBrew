@@ -2,7 +2,7 @@
 /**
  * Test helpers. ALL fake secrets are generated at runtime from random bytes,
  * and literal prefixes are split so this source file itself never matches a
- * rule (CLAUDE.md 1.1: no realistic secret literals in the repo).
+ * rule (no realistic secret literals in the repo).
  */
 import { spawnSync } from "node:child_process";
 import { randomInt } from "node:crypto";

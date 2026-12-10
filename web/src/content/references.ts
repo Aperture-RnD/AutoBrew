@@ -1,7 +1,7 @@
 /**
  * Third-party resources used by the web app and the wider project (requirement §11).
  * `npmPackage` entries are checked by `references.test.ts` against web/package.json, so a
- * new dependency can't ship without being listed here (CLAUDE.md definition of done).
+ * new dependency can't ship without being listed here.
  */
 export interface Reference {
   readonly name: string;
@@ -313,6 +313,16 @@ export const REFERENCES: readonly ReferenceGroup[] = [
         name: "ETSI EN 303 645",
         url: "https://www.etsi.org/deliver/etsi_en/303600_303699/303645/",
         use: "Consumer IoT security baseline.",
+      },
+    ],
+  },
+  {
+    title: "Videos",
+    items: [
+      {
+        name: "YouTube embedded player (privacy-enhanced mode)",
+        url: "https://support.google.com/youtube/answer/171780",
+        use: "Hosts the pitch and milestone videos shown on the Home page.",
       },
     ],
   },

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 /**
  * cdk-nag v3 acknowledgments (CDK `Validations` API). Every acknowledgment needs a
- * written reason (CLAUDE.md §1.3); `findings` narrows a multi-finding rule such as IAM5
+ * written reason; `findings` narrows a multi-finding rule such as IAM5
  * to the exact finding (`AwsSolutions-IAM5[Resource::*]`), so a new wildcard elsewhere on
  * the same resource still fails synth.
  */

@@ -3,7 +3,7 @@ import pkg from "../../package.json";
 import { REFERENCES } from "./references";
 
 describe("References page", () => {
-  it("lists every web dependency (CLAUDE.md definition of done)", () => {
+  it("lists every web dependency (definition of done)", () => {
     const listed = new Set(
       REFERENCES.flatMap((g) => g.items.flatMap((r) => (r.npmPackage ? [r.npmPackage] : []))),
     );

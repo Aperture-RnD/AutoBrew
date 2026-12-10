@@ -64,7 +64,7 @@ function synthWeb(): Template {
     api,
     edgeWaf: true,
     domainName: "app.example.test",
-    // Built at runtime: no account-ID-shaped literal in the source (CLAUDE.md §1.1).
+    // Built at runtime: no account-ID-shaped literal in the source.
     certificateArn: `arn:aws:acm:${REGION}:${"0".repeat(12)}:certificate/${randomUUID()}`,
   });
   return Template.fromStack(web);

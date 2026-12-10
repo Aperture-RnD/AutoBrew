@@ -5,7 +5,7 @@
   the owner start pairing from the web app.
 
 ## Context
-CLAUDE.md requires LESC-bonded, encrypted **and authenticated** GATT. "Authenticated"
+Our security rules require LESC-bonded, encrypted **and authenticated** GATT. "Authenticated"
 (Bluetooth security level 4) needs MITM-protected pairing, which requires an I/O
 capability on at least one side. Headless devices default to *Just Works*, which encrypts
 but is not authenticated (level 2/3), leaving a MITM window during pairing.
@@ -67,7 +67,7 @@ are already bonded — the first pairing must be opened locally on the node.
 
 ## Alternatives considered
 - **Just Works + accept list (TOFU):** no passkey to handle, but unauthenticated: an
-  attacker in range during the window could MITM. Rejected — violates CLAUDE.md §1.2.
+  attacker in range during the window could MITM. Rejected — violates our zero-trust rule.
 - **Node always pairable while unbonded:** simplest UX, but an unbonded node on a shelf
   would accept attempts indefinitely; the boot window plus failure lockout bounds exposure.
 - **Remote "open pairing" command to the node:** impossible for the first pairing (no

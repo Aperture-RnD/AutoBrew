@@ -6,7 +6,7 @@
  *   builds (`authFlow: USER_PASSWORD_AUTH`, over its loopback TLS proxy; ADR-0008/0011).
  * - Optional TOTP MFA (authenticator app).
  * - Tokens live in an in-memory key/value store: nothing in localStorage/sessionStorage/
- *   cookies (CLAUDE.md §1.3). Amplify refreshes the access token silently with the refresh
+ *   cookies. Amplify refreshes the access token silently with the refresh
  *   token while the tab is open; a full reload ends the session by design.
  * - Provider errors are mapped to {@link AuthError} codes so no raw provider message,
  *   which could reveal whether an account exists, reaches the UI.

@@ -1,10 +1,26 @@
-# AutoBrew final project documentation
+# AutoBrew
 
-ECE 513 "Make It Smart: Sense, Connect, Control", fall 2026.
+AutoBrew is a fermentation monitor for homebrewers making ale, beer, and mead. Small
+wireless sensor nodes sit on each fermenter, a gateway sends their readings to AWS, and a
+web app shows everything live. It only monitors. It never heats, cools, or pumps anything,
+its outputs are indicator LEDs.
+
+This is our ECE 513 final project ("Make It Smart: Sense, Connect, Control"), fall 2026.
 Team: Will Bender, Cayden Hearne, Daniel Hoffmeister.
 
-This document is our user manual and our report on how we built AutoBrew. It follows the
-sections the project documentation rubric asks for:
+- Web app: https://dk9pw0j8in9b.cloudfront.net
+- Source code: https://github.com/Aperture-RnD/AutoBrew
+- Pitch video: https://youtu.be/VkSPOg-xUQE
+- Demo video: (link, to be added)
+- Milestone video: https://www.youtube.com/watch?v=9iqfVEu1SXs
+- Grader login (account with recent data), sign in at https://dk9pw0j8in9b.cloudfront.net/:
+  - Email: `autobrewtester@gmail.com`
+  - Password: `TimeToBrewSomeBeer12!`
+  - No email code or authenticator is needed to sign in. This test account is used
+    nowhere else and will be deleted after grading.
+
+This Readme is our project documentation: a user manual and a report on how we built
+AutoBrew, in the sections the course's documentation rubric asks for.
 
 1. [What AutoBrew is](#1-what-autobrew-is)
 2. [Project implementation](#2-project-implementation)
@@ -15,9 +31,33 @@ sections the project documentation rubric asks for:
 7. [Team contributions](#7-team-contributions)
 8. [References](#8-references)
 9. [User manual](#9-user-manual)
+10. [Building and running](#10-building-and-running)
 
-Items marked **TO FILL** are things only the team can supply (the demo video link,
-screenshots and the demo login). We did not guess them.
+Items marked **TO FILL** are things only the team can supply. We did not guess them.
+
+## Try it without hardware
+
+The demo at https://dk9pw0j8in9b.cloudfront.net/demo/ runs the whole web app on simulated
+fermenters, so you can test it without our sensor nodes. Open **Testing Tools (Click to
+Open)** at the top, click **Sign in as demo brewer**, then pick a situation such as a
+temperature alert, an unplugged sensor or a gateway outage with offline recovery. Each one
+says what to look for and has Before, During and After buttons. The demo never touches the
+real API or our AWS data. Steps are in [section 9](#try-it-without-hardware-demo).
+
+## Pages
+
+| Page                                         | Address               | Sign-in |
+| -------------------------------------------- | --------------------- | ------- |
+| Home                                         | `/`                   | no      |
+| Team                                         | `/team`               | no      |
+| References                                   | `/references`         | no      |
+| Architecture                                 | `/architecture`       | no      |
+| Sign in, create account                      | `/login`, `/register` | no      |
+| Dashboard                                    | `/dashboard`          | yes     |
+| Add a node                                   | `/nodes/claim`        | yes     |
+| Node detail (history, controls, alert rules) | `/nodes/<node ID>`    | yes     |
+| AI assistant                                 | `/assistant`          | yes     |
+| Account                                      | `/account`            | yes     |
 
 ## 1. What AutoBrew is
 
@@ -84,15 +124,15 @@ wired, second node running).
 
 From `firmware/node-nrf52840/README.md` (pins as printed on the board):
 
-| Function | nRF pin | Board pin | Connection |
-|---|---|---|---|
-| Indicator 0 | P0.15 | on-board LED | on the board |
-| Indicator 1 | P0.24 | D5 | LED anode, LED cathode to a 330 ohm resistor to GND |
-| DS18B20 data | P0.22 | D4 | probe data wire, 4.7 kohm pull-up to 3.3 V |
-| DS18B20 power | | VCC 3.3 V, GND | red to VCC, black to GND |
-| SHT30 SDA | P1.00 | D6 | SHT30 SDA |
-| SHT30 SCL | P0.11 | D7 | SHT30 SCL |
-| SHT30 power | | VCC 3.3 V, GND | ADDR low, I2C address 0x44 |
+| Function      | nRF pin | Board pin      | Connection                                          |
+| ------------- | ------- | -------------- | --------------------------------------------------- |
+| Indicator 0   | P0.15   | on-board LED   | on the board                                        |
+| Indicator 1   | P0.24   | D5             | LED anode, LED cathode to a 330 ohm resistor to GND |
+| DS18B20 data  | P0.22   | D4             | probe data wire, 4.7 kohm pull-up to 3.3 V          |
+| DS18B20 power |         | VCC 3.3 V, GND | red to VCC, black to GND                            |
+| SHT30 SDA     | P1.00   | D6             | SHT30 SDA                                           |
+| SHT30 SCL     | P0.11   | D7             | SHT30 SCL                                           |
+| SHT30 power   |         | VCC 3.3 V, GND | ADDR low, I2C address 0x44                          |
 
 Everything runs at 3.3 V from the board's VCC pin, powered over USB. The gateway is an
 ESP32-S3-DevKitC-1 (N16R8) powered over USB with no extra wiring. **TO FILL:** a photo or
@@ -137,17 +177,17 @@ security scheme 2).
 
 ### 2.6 AWS services
 
-| Service | What we use it for |
-|---|---|
-| IoT Core | MQTT broker for the gateway, one Thing and certificate per gateway, a policy that limits each gateway to its own topics |
-| IoT Rules | Forward every uplink message (telemetry, state, backfill, acks, status) to the ingest Lambda, with an SQS dead letter queue |
-| Lambda | One function per API route plus the ingest function, all TypeScript |
-| DynamoDB | One table for nodes, latest status, history, commands, ownership and rate limits (ADR-0003), encrypted with our KMS key, point in time recovery on |
-| API Gateway | REST API with a Cognito authorizer, request validation, throttling and a regional WAF |
-| Cognito | User accounts, email confirmation, sign-in |
-| S3 and CloudFront | Hosting the web app over HTTPS |
-| Secrets Manager | The LLM API key and the history cursor signing key |
-| CloudWatch and SNS | Logs and alarms (dead letter queue depth, denied publishes) |
+| Service            | What we use it for                                                                                                                                 |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| IoT Core           | MQTT broker for the gateway, one Thing and certificate per gateway, a policy that limits each gateway to its own topics                            |
+| IoT Rules          | Forward every uplink message (telemetry, state, backfill, acks, status) to the ingest Lambda, with an SQS dead letter queue                        |
+| Lambda             | One function per API route plus the ingest function, all TypeScript                                                                                |
+| DynamoDB           | One table for nodes, latest status, history, commands, ownership and rate limits (ADR-0003), encrypted with our KMS key, point in time recovery on |
+| API Gateway        | REST API with a Cognito authorizer, request validation, throttling and a regional WAF                                                              |
+| Cognito            | User accounts, email confirmation, sign-in                                                                                                         |
+| S3 and CloudFront  | Hosting the web app over HTTPS                                                                                                                     |
+| Secrets Manager    | The LLM API key and the history cursor signing key                                                                                                 |
+| CloudWatch and SNS | Logs and alarms (dead letter queue depth, denied publishes)                                                                                        |
 
 Everything is defined in AWS CDK (TypeScript) in `cloud/infra/` and checked with cdk-nag.
 
@@ -157,18 +197,18 @@ The REST API is documented in `docs/api/openapi.yaml` (OpenAPI 3.1, generated fr
 route table in `shared/src/api/routes.ts`, with every request parameter and response). Base
 path `/v1`.
 
-| Method and path | Auth | Purpose |
-|---|---|---|
-| `GET /health` | no | Liveness check |
-| `GET /nodes` | yes | My nodes with latest readings and control state |
-| `POST /nodes/claim` | yes | Add a node with its node ID and claim code |
-| `GET /nodes/{nodeId}` | yes | One node's detail |
-| `DELETE /nodes/{nodeId}` | yes | Remove a node from my account |
-| `GET /nodes/{nodeId}/history` | yes | Readings over a time range (up to 31 days, paged) |
-| `GET /nodes/{nodeId}/settings`, `PATCH` | yes | Node name and channel/indicator labels |
-| `POST /nodes/{nodeId}/commands` | yes | Send a command (mode, indicator, rule, report interval, identify, start pairing) |
-| `GET /nodes/{nodeId}/commands`, `/commands/{cmdId}` | yes | Recent commands and the result the node reported |
-| `POST /assistant/chat` | yes | Ask the AI assistant (read only) |
+| Method and path                                     | Auth | Purpose                                                                          |
+| --------------------------------------------------- | ---- | -------------------------------------------------------------------------------- |
+| `GET /health`                                       | no   | Liveness check                                                                   |
+| `GET /nodes`                                        | yes  | My nodes with latest readings and control state                                  |
+| `POST /nodes/claim`                                 | yes  | Add a node with its node ID and claim code                                       |
+| `GET /nodes/{nodeId}`                               | yes  | One node's detail                                                                |
+| `DELETE /nodes/{nodeId}`                            | yes  | Remove a node from my account                                                    |
+| `GET /nodes/{nodeId}/history`                       | yes  | Readings over a time range (up to 31 days, paged)                                |
+| `GET /nodes/{nodeId}/settings`, `PATCH`             | yes  | Node name and channel/indicator labels                                           |
+| `POST /nodes/{nodeId}/commands`                     | yes  | Send a command (mode, indicator, rule, report interval, identify, start pairing) |
+| `GET /nodes/{nodeId}/commands`, `/commands/{cmdId}` | yes  | Recent commands and the result the node reported                                 |
+| `POST /assistant/chat`                              | yes  | Ask the AI assistant (read only)                                                 |
 
 Every node route checks that the signed-in user owns that node. A node you don't own gets
 404, the same as a node that doesn't exist. Errors always have the same shape
@@ -231,18 +271,18 @@ React, TypeScript and Vite (`web/`), served from S3 through CloudFront. It works
 tablets and desktops (we test at 375, 768 and 1280 pixels wide with Playwright and check
 accessibility with axe).
 
-| Page | Address | Sign-in needed |
-|---|---|---|
-| Home (application, sensors, outputs, what runs automatically) | `/` | no |
-| Team (members and what each built) | `/team` | no |
-| References (libraries, APIs, services, AI tools) | `/references` | no |
-| Architecture (diagram of nodes, gateway, AWS and web app) | `/architecture` | no |
-| Sign in, Create account, Confirm email | `/login`, `/register`, `/register/confirm` | no |
-| Dashboard (every node as its own card) | `/dashboard` | yes |
-| Add a node | `/nodes/claim` | yes |
-| Node detail (readings, history, control, alert rules, commands, labels, pairing) | `/nodes/{nodeId}` | yes |
-| Assistant | `/assistant` | yes |
-| Account | `/account` | yes |
+| Page                                                                             | Address                                    | Sign-in needed |
+| -------------------------------------------------------------------------------- | ------------------------------------------ | -------------- |
+| Home (application, sensors, outputs, what runs automatically)                    | `/`                                        | no             |
+| Team (members and what each built)                                               | `/team`                                    | no             |
+| References (libraries, APIs, services, AI tools)                                 | `/references`                              | no             |
+| Architecture (diagram of nodes, gateway, AWS and web app)                        | `/architecture`                            | no             |
+| Sign in, Create account, Confirm email                                           | `/login`, `/register`, `/register/confirm` | no             |
+| Dashboard (every node as its own card)                                           | `/dashboard`                               | yes            |
+| Add a node                                                                       | `/nodes/claim`                             | yes            |
+| Node detail (readings, history, control, alert rules, commands, labels, pairing) | `/nodes/{nodeId}`                          | yes            |
+| Assistant                                                                        | `/assistant`                               | yes            |
+| Account                                                                          | `/account`                                 | yes            |
 
 The node page shows the device-reported mode and LED states, lets the user switch between
 automatic and manual, turn LEDs on or off in manual mode, edit each alert rule, and shows
@@ -308,8 +348,8 @@ in DynamoDB and the chart.
 - Full details, safety controls and the eval results with the mock model are in
   `docs/assistant.md`.
 
-**Status:** code and tests are merged. It is not turned on in AWS yet because we haven't
-picked the provider.
+**Status:** deployed in AWS and answering with GPT 6 Luna (`gpt-6-luna`) through the
+OpenAI API. A typical question uses about 1,000 prompt tokens and 100 answer tokens.
 
 ## 3. File descriptions
 
@@ -318,101 +358,109 @@ a README with more detail.
 
 ### Node firmware (`firmware/node-nrf52840/`)
 
-| File | Purpose |
-|---|---|
-| `src/main.c` | Boot sequence and main loop: sampling, alert rules, command queue, link supervision, watchdog |
-| `src/ble.c` | GATT service, pairing window, passkey security, accept list |
-| `src/sensors.c` | Sensor layer: DS18B20 and SHT30 drivers, simulated sensors, on-chip temperature fallback |
-| `src/indicators.c` | Drives the indicator LEDs and the identify blink |
-| `src/storage.c` | Saves the command counters, settings and pairing passkey in flash |
-| `src/shell_cmds.c` | USB console commands `autobrew label`, `status`, `unpair` |
-| `src/uf2_touch.c` | Reboots into the UF2 bootloader when the USB port is opened at 1200 baud |
-| `src/core/ab_ctrl.c` | Control engine: modes, alert rules, fail-loud faults, link-loss fallback (pure C, host tested) |
-| `src/core/ab_cmd_proc.c` | Command checks in order: decode, target ID, replay, capability, mode, persist, apply |
-| `src/core/ab_util.c` | Settings encoding, value conversion, passkey generation, simulator |
-| `boards/promicro_nrf52840_nrf52840_uf2.overlay` | Pin assignments for LEDs and sensors |
-| `prj.conf`, `overlay-demo.conf`, `overlay-sim.conf` | Build settings: normal, milestone demo (on-chip temperature), simulated sensors |
+| File                                                | Purpose                                                                                        |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `src/main.c`                                        | Boot sequence and main loop: sampling, alert rules, command queue, link supervision, watchdog  |
+| `src/ble.c`                                         | GATT service, pairing window, passkey security, accept list                                    |
+| `src/sensors.c`                                     | Sensor layer: DS18B20 and SHT30 drivers, simulated sensors, on-chip temperature fallback       |
+| `src/indicators.c`                                  | Drives the indicator LEDs and the identify blink                                               |
+| `src/storage.c`                                     | Saves the command counters, settings and pairing passkey in flash                              |
+| `src/shell_cmds.c`                                  | USB console commands `autobrew label`, `status`, `unpair`                                      |
+| `src/uf2_touch.c`                                   | Reboots into the UF2 bootloader when the USB port is opened at 1200 baud                       |
+| `src/core/ab_ctrl.c`                                | Control engine: modes, alert rules, fail-loud faults, link-loss fallback (pure C, host tested) |
+| `src/core/ab_cmd_proc.c`                            | Command checks in order: decode, target ID, replay, capability, mode, persist, apply           |
+| `src/core/ab_util.c`                                | Settings encoding, value conversion, passkey generation, simulator                             |
+| `boards/promicro_nrf52840_nrf52840_uf2.overlay`     | Pin assignments for LEDs and sensors                                                           |
+| `prj.conf`, `overlay-demo.conf`, `overlay-sim.conf` | Build settings: normal, milestone demo (on-chip temperature), simulated sensors                |
 
 ### Shared BLE protocol (`firmware/protocol/`)
 
-| File | Purpose |
-|---|---|
+| File                  | Purpose                                                                                   |
+| --------------------- | ----------------------------------------------------------------------------------------- |
 | `autobrew_protocol.h` | Every BLE frame, its encoder and decoder, and the rule evaluation, used by both firmwares |
-| `README.md` | GATT layout, frame formats and the command processing order |
+| `README.md`           | GATT layout, frame formats and the command processing order                               |
 
 ### Gateway firmware (`firmware/gateway-esp32s3/`)
 
-| File | Purpose |
-|---|---|
-| `main/gw_app.c` | Core task: connects BLE, MQTT, the router and the offline store; sends acks; retries commands when a node's queue is full |
-| `main/app_main.c`, `main/gw_config.c` | Startup and loading the gateway's configuration and certificates from encrypted flash |
-| `components/router/router.c` | Command routing (which node gets a command) and translation between BLE frames and JSON (pure C, host tested) |
-| `components/ble_central/ble_central.c` | NimBLE central: scanning, bonding, identity checks, discovery, command writes, pairing windows |
-| `components/mqtt_link/mqtt_link.c` | MQTT 5 over mutual TLS to IoT Core with Last Will and reconnect backoff |
-| `components/offline_store/ostore.c`, `ostore_flash.c` | Flash ring buffer for readings during an outage |
-| `components/offline_store/backfill.c` | Uploads buffered readings in batches after reconnecting |
-| `components/timekeeping/` | Keeps UTC time from SNTP and converts receive times |
-| `components/provisioning/provisioning.c` | Wi-Fi setup over BLE and Wi-Fi reconnects |
-| `components/ab_core/` | Bounded JSON writer and parser, topic and ID helpers |
-| `tools/provision_gateway.py` | Builds the encrypted settings image with the gateway's certificate |
-| `test/host/` | Unity tests that run the pure C parts on a PC (`npm run test:gateway`) |
+| File                                                  | Purpose                                                                                                                   |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `main/gw_app.c`                                       | Core task: connects BLE, MQTT, the router and the offline store; sends acks; retries commands when a node's queue is full |
+| `main/app_main.c`, `main/gw_config.c`                 | Startup and loading the gateway's configuration and certificates from encrypted flash                                     |
+| `components/router/router.c`                          | Command routing (which node gets a command) and translation between BLE frames and JSON (pure C, host tested)             |
+| `components/ble_central/ble_central.c`                | NimBLE central: scanning, bonding, identity checks, discovery, command writes, pairing windows                            |
+| `components/mqtt_link/mqtt_link.c`                    | MQTT 5 over mutual TLS to IoT Core with Last Will and reconnect backoff                                                   |
+| `components/offline_store/ostore.c`, `ostore_flash.c` | Flash ring buffer for readings during an outage                                                                           |
+| `components/offline_store/backfill.c`                 | Uploads buffered readings in batches after reconnecting                                                                   |
+| `components/timekeeping/`                             | Keeps UTC time from SNTP and converts receive times                                                                       |
+| `components/provisioning/provisioning.c`              | Wi-Fi setup over BLE and Wi-Fi reconnects                                                                                 |
+| `components/ab_core/`                                 | Bounded JSON writer and parser, topic and ID helpers                                                                      |
+| `tools/provision_gateway.py`                          | Builds the encrypted settings image with the gateway's certificate                                                        |
+| `test/host/`                                          | Unity tests that run the pure C parts on a PC (`npm run test:gateway`)                                                    |
 
 ### Cloud backend (`cloud/`)
 
-| File | Purpose |
-|---|---|
-| `lambdas/handlers/api.ts` | Lambda entry point for every API route |
-| `lambdas/handlers/ingest.ts` | Lambda entry point for the IoT Rules |
-| `lambdas/core/router.ts` | Matches a route, checks the token, validates input, checks node ownership |
-| `lambdas/core/handlers.ts` | One handler per API operation |
-| `lambdas/core/commands.ts` | Command path: allowlist, capability check, sequence number, publish to the node's topic |
-| `lambdas/core/ingest.ts` | Validates device messages and writes them to DynamoDB |
-| `lambdas/core/claim-code.ts` | Claim code hashing and checking |
-| `lambdas/core/rate-limits.ts` | Per-user and per-node limits |
-| `lambdas/core/assistant*.ts` | AI assistant: data retrieval, prompt building, answer checks |
-| `lambdas/adapters/aws/` | DynamoDB, IoT publish, Cognito token check, Secrets Manager, logging |
-| `lambdas/adapters/llm/openai-compatible.ts` | The only code that talks to an LLM provider |
-| `infra/lib/*-stack.ts` | CDK stacks: data, auth, IoT, API, web, assistant |
-| `infra/lib/http-security.ts` | One TLS policy and set of security headers for CloudFront and local servers |
-| `infra/lib/waf.ts` | Regional WAF rules for the API |
-| `local/` | Local version of the backend: API server, rule bridge, simulated gateway, Mosquitto config |
+| File                                        | Purpose                                                                                    |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `lambdas/handlers/api.ts`                   | Lambda entry point for every API route                                                     |
+| `lambdas/handlers/ingest.ts`                | Lambda entry point for the IoT Rules                                                       |
+| `lambdas/core/router.ts`                    | Matches a route, checks the token, validates input, checks node ownership                  |
+| `lambdas/core/handlers.ts`                  | One handler per API operation                                                              |
+| `lambdas/core/commands.ts`                  | Command path: allowlist, capability check, sequence number, publish to the node's topic    |
+| `lambdas/core/ingest.ts`                    | Validates device messages and writes them to DynamoDB                                      |
+| `lambdas/core/claim-code.ts`                | Claim code hashing and checking                                                            |
+| `lambdas/core/rate-limits.ts`               | Per-user and per-node limits                                                               |
+| `lambdas/core/assistant*.ts`                | AI assistant: data retrieval, prompt building, answer checks                               |
+| `lambdas/adapters/aws/`                     | DynamoDB, IoT publish, Cognito token check, Secrets Manager, logging                       |
+| `lambdas/adapters/llm/openai-compatible.ts` | The only code that talks to an LLM provider                                                |
+| `infra/lib/*-stack.ts`                      | CDK stacks: data, auth, IoT, API, web, assistant                                           |
+| `infra/lib/http-security.ts`                | One TLS policy and set of security headers for CloudFront and local servers                |
+| `infra/lib/waf.ts`                          | Regional WAF rules for the API                                                             |
+| `local/`                                    | Local version of the backend: API server, rule bridge, simulated gateway, Mosquitto config |
 
 ### Shared contracts (`shared/src/`)
 
-| File | Purpose |
-|---|---|
-| `device/messages.ts`, `device/command.ts` | Schemas for every MQTT message and command |
-| `catalog.ts` | Sensor kinds, units and ranges |
-| `topics.ts`, `ids.ts` | MQTT topic and ID formats |
-| `storage.ts` | How messages map to DynamoDB items |
+| File                                          | Purpose                                                           |
+| --------------------------------------------- | ----------------------------------------------------------------- |
+| `device/messages.ts`, `device/command.ts`     | Schemas for every MQTT message and command                        |
+| `catalog.ts`                                  | Sensor kinds, units and ranges                                    |
+| `topics.ts`, `ids.ts`                         | MQTT topic and ID formats                                         |
+| `storage.ts`                                  | How messages map to DynamoDB items                                |
 | `api/routes.ts`, `api/dto.ts`, `api/views.ts` | API routes, request and response shapes, item to response mapping |
 
 ### Web application (`web/src/`)
 
-| File | Purpose |
-|---|---|
-| `App.tsx` | Routes (each page loads on demand) and app-wide providers |
-| `main.tsx` | Loads `config.json`, picks the sign-in service, starts the app |
-| `auth/cognitoAuth.ts` | Cognito sign-up, confirm and sign-in (SRP), tokens in memory |
-| `api/client.ts`, `api/endpoints.ts`, `api/queries.ts` | API calls, response validation, polling |
-| `pages/DashboardPage.tsx` | One card per node |
-| `pages/NodeDetailPage.tsx` | A node's readings, history, controls, rules, commands and labels |
-| `components/node/ControlPanel.tsx` | Automatic/manual switch and LED buttons, shows only reported state |
-| `components/node/RulesPanel.tsx` | Editing alert rules |
-| `components/node/HistoryChart.tsx` | History chart that marks recovered and missing readings |
-| `pages/AssistantPage.tsx` | AI assistant chat |
-| `pages/HomePage.tsx`, `TeamPage.tsx`, `ReferencesPage.tsx`, `ArchitecturePage.tsx` | Project pages |
-| `content/references.ts`, `content/team.ts` | Text for the References and Team pages |
-| `mocks/`, `dev/DevPanel.tsx` | Simulated backend for development and tests (not in the production build) |
+Everything the browser loads comes from the `web/` folder: `web/index.html` (the page
+shell), the React pages and components in `web/src/`, the stylesheet
+`web/src/styles/global.css` and `web/public/favicon.svg`. `npm run build:web` compiles
+them into the HTML, CSS and JavaScript files that CloudFront serves; that build output is
+generated, so it is not stored in the repo. The live site's `config.json` is written at
+deploy time by the web stack (`cloud/infra/lib/web-stack.ts`).
+
+| File                                                                               | Purpose                                                                                                                |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `App.tsx`                                                                          | Routes (each page loads on demand) and app-wide providers                                                              |
+| `main.tsx`                                                                         | Loads `config.json`, picks the sign-in service, starts the app                                                         |
+| `auth/cognitoAuth.ts`                                                              | Cognito sign-up, confirm and sign-in (SRP), tokens in memory                                                           |
+| `api/client.ts`, `api/endpoints.ts`, `api/queries.ts`                              | API calls, response validation, polling                                                                                |
+| `pages/DashboardPage.tsx`                                                          | One card per node                                                                                                      |
+| `pages/NodeDetailPage.tsx`                                                         | A node's readings, history, controls, rules, commands and labels                                                       |
+| `components/node/ControlPanel.tsx`                                                 | Automatic/manual switch and LED buttons, shows only reported state                                                     |
+| `components/node/RulesPanel.tsx`                                                   | Editing alert rules                                                                                                    |
+| `components/node/HistoryChart.tsx`                                                 | History chart that marks recovered and missing readings                                                                |
+| `pages/AssistantPage.tsx`                                                          | AI assistant chat                                                                                                      |
+| `pages/HomePage.tsx`, `TeamPage.tsx`, `ReferencesPage.tsx`, `ArchitecturePage.tsx` | Project pages                                                                                                          |
+| `content/references.ts`, `content/team.ts`                                         | Text for the References and Team pages                                                                                 |
+| `mocks/`, `dev/DevPanel.tsx`, `dev/testGuide.ts`                                   | Simulated backend and the Testing Tools panel for development, tests and the public demo (not in the production build) |
+| `components/SystemDiagram.tsx`, `components/ContributionTable.tsx`                 | Connection diagram (Home and Architecture pages) and team contribution table (Home and Team pages)                     |
 
 ### Tools (`tools/`)
 
-| Folder | Purpose |
-|---|---|
-| `provision/` | Creates a gateway's IoT Thing and certificate and registers nodes in AWS |
-| `simulator/` | Generates realistic device traffic and fault scenarios for tests |
-| `secret-scan/` | Secret scanner used by git hooks, CI and the submission packager |
-| `devca/` | Development certificates for local HTTPS and MQTT |
+| Folder         | Purpose                                                                  |
+| -------------- | ------------------------------------------------------------------------ |
+| `provision/`   | Creates a gateway's IoT Thing and certificate and registers nodes in AWS |
+| `simulator/`   | Generates realistic device traffic and fault scenarios for tests         |
+| `secret-scan/` | Secret scanner used by git hooks, CI and the submission packager         |
+| `devca/`       | Development certificates for local HTTPS and MQTT                        |
 
 ## 4. Results
 
@@ -429,20 +477,20 @@ a README with more detail.
 
 Run on 2026-11-30 on the phase 5A branch:
 
-| Suite | Command | Result |
-|---|---|---|
-| Shared contracts | `npm test` (shared) | 88 passed |
-| Cloud backend (unit, CDK stack tests, assistant evals) | `npm test` (cloud) | 168 passed |
-| Web app (unit) | `npm test` (web) | 63 passed |
-| Simulator | `npm test` (simulator) | 100 passed |
-| Secret scanner | `npm test` (secret-scan) | 125 passed |
-| Dev certificates | `npm test` (devca) | 14 passed |
-| Web app end to end at 3 screen sizes | `npm run test:e2e` | 81 passed |
-| Gateway firmware (host, Unity) | `npm run test:gateway` | 44 passed |
-| Node firmware (host) | `npm run test:node-fw` | 17 tests, 2538 checks passed |
-| CDK synth with cdk-nag | `npm run synth` | all 6 stacks synthesize, no cdk-nag errors |
-| API description | `npm run lint:openapi` | valid |
-| Gateway build | `idf.py build` | builds with no warnings |
+| Suite                                                  | Command                  | Result                                     |
+| ------------------------------------------------------ | ------------------------ | ------------------------------------------ |
+| Shared contracts                                       | `npm test` (shared)      | 88 passed                                  |
+| Cloud backend (unit, CDK stack tests, assistant evals) | `npm test` (cloud)       | 168 passed                                 |
+| Web app (unit)                                         | `npm test` (web)         | 63 passed                                  |
+| Simulator                                              | `npm test` (simulator)   | 100 passed                                 |
+| Secret scanner                                         | `npm test` (secret-scan) | 125 passed                                 |
+| Dev certificates                                       | `npm test` (devca)       | 14 passed                                  |
+| Web app end to end at 3 screen sizes                   | `npm run test:e2e`       | 81 passed                                  |
+| Gateway firmware (host, Unity)                         | `npm run test:gateway`   | 44 passed                                  |
+| Node firmware (host)                                   | `npm run test:node-fw`   | 17 tests, 2538 checks passed               |
+| CDK synth with cdk-nag                                 | `npm run synth`          | all 6 stacks synthesize, no cdk-nag errors |
+| API description                                        | `npm run lint:openapi`   | valid                                      |
+| Gateway build                                          | `idf.py build`           | builds with no warnings                    |
 
 ### 4.3 Screenshots and recorded readings
 
@@ -528,14 +576,14 @@ Run on 2026-11-30 on the phase 5A branch:
 
 Each row is one part of the project and adds up to 100%.
 
-| Component | Will Bender | Cayden Hearne | Daniel Hoffmeister | Total |
-|---|---|---|---|---|
-| Hardware | 15% | 15% | 70% | 100% |
-| Firmware | 50% | 0% | 50% | 100% |
-| AWS and cloud backend | 80% | 10% | 10% | 100% |
-| Web page and web app | 80% | 10% | 10% | 100% |
-| Documentation | 33⅓% | 33⅓% | 33⅓% | 100% |
-| Demonstrations (videos) | 33⅓% | 33⅓% | 33⅓% | 100% |
+| Component               | Will Bender | Cayden Hearne | Daniel Hoffmeister | Total |
+| ----------------------- | ----------- | ------------- | ------------------ | ----- |
+| Hardware                | 15%         | 15%           | 70%                | 100%  |
+| Firmware                | 50%         | 0%            | 50%                | 100%  |
+| AWS and cloud backend   | 80%         | 10%           | 10%                | 100%  |
+| Web page and web app    | 80%         | 10%           | 10%                | 100%  |
+| Documentation           | 33⅓%        | 33⅓%          | 33⅓%               | 100%  |
+| Demonstrations (videos) | 33⅓%        | 33⅓%          | 33⅓%               | 100%  |
 
 Roles: Will Bender (system architecture, AWS backend, web app, half of the firmware),
 Cayden Hearne (electronics and mechanical engineering), Daniel Hoffmeister (hardware and
@@ -666,3 +714,61 @@ so.
 
 Use the links in the app to move around: reloading the page starts the simulation over and
 signs you out. Real devices, real data and the real sign-in are only on the main site.
+
+## 10. Building and running
+
+New team member? Run `setup.ps1` (see `docs/quickstart.md`). It checks and installs
+everything below. You need Node 24 and Docker Desktop.
+
+```
+npm ci
+npm test
+```
+
+- Web app with simulated data: `npm run dev:web`
+- Local backend (Docker): `npm run local:up`, then `npm run local:api`
+- Deploy to AWS: `cd cloud` then `npx cdk deploy --all` (needs an AWS login, see
+  `docs/deploy.md`)
+- Node firmware: build with `west build -b promicro_nrf52840/nrf52840/uf2` in
+  `firmware/node-nrf52840`, then copy `zephyr.uf2` to the board's USB drive
+- Gateway firmware: `idf.py build` then `idf.py -p COMx flash` in
+  `firmware/gateway-esp32s3`
+- Device certificates and node registration in AWS: `npm run provision`
+- Software bill of materials (CycloneDX): `npm run sbom`
+
+No passwords, keys, or certificates are in this repo. They're generated into a
+`secrets/` folder that git ignores, and we run a secret scanner on every commit and on
+this archive.
+
+### Repo layout
+
+| Folder                      | What's in it                                                               |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `firmware/node-nrf52840/`   | Node firmware (Zephyr / nRF Connect SDK 3.4.2), Pro Micro nRF52840 board   |
+| `firmware/gateway-esp32s3/` | Gateway firmware (ESP-IDF 5.5.6), ESP32-S3-DevKitC-1                       |
+| `firmware/protocol/`        | BLE message format shared by both firmwares                                |
+| `shared/`                   | Message and API schemas (zod), used by the cloud, web app and tests        |
+| `cloud/`                    | AWS CDK stacks, Lambda handlers, and a local Docker version of the backend |
+| `web/`                      | React web app                                                              |
+| `tools/`                    | Device provisioning, simulator, dev certificate tool, secret scanner       |
+| `docs/`                     | Report, architecture, API docs, deploy guide, threat model, decisions      |
+
+### More documentation
+
+| What                                          | Where                                                                    |
+| --------------------------------------------- | ------------------------------------------------------------------------ |
+| Setting up a computer and day-to-day commands | `docs/quickstart.md`                                                     |
+| Architecture and data contracts               | `docs/architecture.md`                                                   |
+| API documentation (OpenAPI 3.1)               | `docs/api/openapi.yaml`                                                  |
+| AI assistant                                  | `docs/assistant.md`                                                      |
+| Deploying to AWS                              | `docs/deploy.md`                                                         |
+| Running everything locally                    | `docs/local-dev.md`                                                      |
+| Security threat model                         | `docs/security/threat-model.md`                                          |
+| Design decisions                              | `docs/decisions/`                                                        |
+| Node and gateway firmware                     | `firmware/node-nrf52840/README.md`, `firmware/gateway-esp32s3/README.md` |
+
+## License
+
+Copyright 2026 Will Bender, Cayden Hearne and Daniel Hoffmeister. All rights reserved. The
+code is public so it can be reviewed for ECE 513. It may not be copied, modified or used
+without our permission.

@@ -1,7 +1,7 @@
 /**
  * Mode switch (automatic/manual), manual indicator overrides, and "identify".
  *
- * DEVICE CONTROL UX (requirement §9, CLAUDE.md §1.3):
+ * DEVICE CONTROL UX (requirement §9):
  *  - Every control shows the DEVICE-REPORTED state (`control` from the API). Pressing a
  *    button sends a command; the pressed state does NOT change until the node confirms
  *    (ack) and the API reports it. No optimistic updates.

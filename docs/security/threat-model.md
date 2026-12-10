@@ -225,6 +225,12 @@ provisioning so link encryption can be forced again.
 | I | Demo code reaches the real API or Cognito | Demo `config.json` uses `/demo/api/v1` (mock only); the `/demo/*` CSP has `connect-src 'self'` with no Cognito origin (checked by `http-security.test.ts`) | Done |
 | R | A grader or customer mistakes simulated readings for real ones | "Demo mode: simulated data" banner on every demo page; README and report say what the demo is | Done |
 
+### Embedded videos (Home page)
+
+| STRIDE | Threat | Mitigation now | Status |
+|---|---|---|---|
+| I/T | A third-party frame on our pages tracks visitors or is replaced by something else | Only `https://www.youtube-nocookie.com` may be framed (`frame-src` in the shared CSP); the no-cookie player sets no cookies until a video is played; frames are lazy-loaded and get no extra permissions | Done |
+
 ### Supply chain
 
 | Threat | Mitigation now | Status |

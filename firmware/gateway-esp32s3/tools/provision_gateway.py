@@ -12,7 +12,7 @@ Outputs (in --out, default secrets/gateway-nvs/<gatewayId>/, git-ignored):
   wifi-prov-pop.txt proof-of-possession for BLE Wi-Fi provisioning (security2 / SRP6a,
                     username "wifiprov"). The device stores only the SRP salt + verifier.
 
-Security rules (CLAUDE.md §1.1): inputs are read from paths at runtime and never embedded,
+Security rules: inputs are read from paths at runtime and never embedded,
 printed or logged; only paths, sizes and the gateway ID are printed. Inside the repository the
 output must live under secrets/ (git-ignored); the script refuses anything else.
 

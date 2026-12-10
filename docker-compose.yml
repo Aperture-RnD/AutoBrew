@@ -7,7 +7,7 @@
 #   npm run local:down    stop (data kept in named volumes)
 #   npm run local:reset   stop and DELETE all local data (volumes)
 #
-# Rules for this file (CLAUDE.md §1.1):
+# Rules for this file (no secrets in the repo):
 #   * no credentials, keys or certs inline: TLS material is mounted read-only from
 #     git-ignored secrets/devca/ (created by `npm run devca`)
 #   * every image pinned by digest (tag kept for readability)

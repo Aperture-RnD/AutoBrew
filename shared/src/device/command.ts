@@ -1,7 +1,7 @@
 /**
  * Cloud -> device commands (topic `.../node/{nodeId}/cmd`).
  *
- * Command lifecycle (CLAUDE.md §4.1), and which layer enforces what:
+ * Command lifecycle (docs/architecture.md), and which layer enforces what:
  *  1. API: JWT -> ownership -> {@link CommandParams} allowlist -> capability check.
  *  2. API assigns `cmdId` (UUID), `seq` (per-node strictly increasing counter) and
  *     `expiresAt`, stores `CMD#<cmdId>` as pending (with the pairing passkey REDACTED, see

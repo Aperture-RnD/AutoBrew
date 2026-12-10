@@ -1,5 +1,5 @@
 /**
- * Turns any thrown error into a clear, actionable, SAFE message (CLAUDE.md §6: no stack
+ * Turns any thrown error into a clear, actionable, SAFE message (no stack
  * traces or internals). Server-provided messages are used only when they came through the
  * validated uniform error shape, and are rendered as escaped text.
  */

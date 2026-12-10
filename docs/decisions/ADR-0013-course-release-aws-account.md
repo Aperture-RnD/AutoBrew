@@ -1,7 +1,7 @@
 # ADR-0013: Course-release AWS account — single Region us-east-2, no CloudFront WAF
 
 - **Status:** Accepted (2026-11-19)
-- **Relates to:** ADR-0001 (stack), ADR-0011 (HTTPS parity), phase 3 (`docs/agents/phase-3.md`)
+- **Relates to:** ADR-0001 (stack), ADR-0011 (HTTPS parity), phase 3
 
 ## Context
 The team's AWS account uses the "new AWS experience": resources live in a project with a
@@ -26,14 +26,14 @@ For the course release (milestone Nov 20, final Dec 14, server up through Dec 18
 4. Keep the project spend limit, configured high enough that it cannot stop the
    service before Dec 18; cost is tracked in phase 3.
 5. The AWS Agent Toolkit is **not** installed (it would add a deploy-capable MCP server
-   and append third-party rules to `CLAUDE.md`). All deploys stay human-approved `cdk`
+   and append third-party rules to our AI instructions). All deploys stay human-approved `cdk`
    commands.
 
 ## Alternatives
 - **Upgrade to a paid account with advanced features** (us-east-1, IAM Identity Center,
   edge WAF): the most faithful option; deferred to the commercial launch.
 - **Long-lived IAM access keys** for the CLI: rejected (secret at rest on the laptop,
-  conflicts with `CLAUDE.md` §1.1).
+  conflicts with our no-secrets rule).
 - **Cross-Region stack for the edge WAF**: impossible while the account is locked to one
   Region.
 

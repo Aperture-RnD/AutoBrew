@@ -3,7 +3,7 @@
  *
  * Design rules applied everywhere in this package:
  *  - Every object schema is `.strict()` (z.strictObject): unknown fields are rejected at
- *    every trust boundary (CLAUDE.md §6, OWASP API3 "mass assignment").
+ *    every trust boundary (OWASP API3 "mass assignment").
  *  - Every string, array and number is bounded so a hostile peer cannot make a parser
  *    allocate unbounded memory or store absurd values.
  *  - Device/MQTT messages carry `v: 1`; a breaking change bumps `v` *and* the topic

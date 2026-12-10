@@ -33,7 +33,7 @@ from IoT Core. There is no CloudFront-scope WAF, because AWS only allows that in
 the API keeps its regional WAF, throttling and the Cognito authorizer. The AI assistant
 (section 10) is merged but not enabled in AWS yet: it answers 503 until an LLM provider is
 chosen, configured and its key is stored. A worked example of the whole flow is in
-[`final-report.md`](final-report.md).
+the [Readme](../Readme.md).
 
 ## 2. Sensor-agnostic, monitor-only data model (ADR-0004, ADR-0007)
 

@@ -119,7 +119,7 @@ export async function processMessage(
 
 /**
  * Connects, subscribes and starts processing. Resolves once subscribed. Reconnects with
- * exponential backoff + jitter (CLAUDE.md §6) until {@link RuleBridge.stop} is called.
+ * exponential backoff + jitter until {@link RuleBridge.stop} is called.
  */
 export async function startRuleBridge(opts: RuleBridgeOptions): Promise<RuleBridge> {
   const identity = opts.identity ?? "svc.rule-bridge";

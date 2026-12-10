@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: UNLICENSED
 /**
- * Test-only JWT minting. The RSA key pair is generated AT RUNTIME (CLAUDE.md §1.1: no
+ * Test-only JWT minting. The RSA key pair is generated AT RUNTIME (no
  * key literals in fixtures) and lives only in memory for the test process.
  */
 import { createSign, generateKeyPairSync, randomUUID, type KeyObject } from "node:crypto";

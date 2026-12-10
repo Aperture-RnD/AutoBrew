@@ -60,7 +60,7 @@ export const RULES = [
     secretGroup: 3,
   },
   // AWS account ID inside an ARN (arn:partition:service:region:ACCOUNT:...).
-  // The account ID identifies our AWS account; CLAUDE.md forbids committing it.
+  // The account ID identifies our AWS account; it must never be committed.
   {
     id: "aws-account-id-arn",
     description: "AWS account ID inside an ARN",

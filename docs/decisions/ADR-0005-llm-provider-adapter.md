@@ -60,5 +60,5 @@ editing the text above:
   device data in each prompt.
 
 The model is still not chosen, so the assistant is not enabled in AWS yet. When it is, the
-model ID goes into `docs/final-report.md` and the README. Details: `docs/assistant.md`.
+model ID goes into the Readme. Details: `docs/assistant.md`.
 

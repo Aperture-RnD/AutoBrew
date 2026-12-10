@@ -20,7 +20,7 @@ The gateway translates these binary frames to/from the JSON MQTT messages define
 | Pairing only during a bounded pairing window (ADR-0006 rev. 2, §9) | unbonded: 120 s boot window; optional button; locks after 3 failures | `startPairing` from the web app supplies the node passkey for a 30–240 s window |
 
 Any access below security level 4 fails with *Insufficient Authentication/Encryption*.
-Never weaken this "temporarily" (CLAUDE.md §1.3).
+Never weaken this "temporarily".
 
 ## 2. GATT layout
 

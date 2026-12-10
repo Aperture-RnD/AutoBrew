@@ -7,7 +7,7 @@
  *
  * Configuration (non-secret, set by CDK): TABLE_NAME, USER_POOL_ID, USER_POOL_CLIENT_ID,
  * AUTOBREW_OPERATION, AUTOBREW_VERSION, and for the history route CURSOR_SECRET_ARN (the
- * ARN only — the key itself is fetched from Secrets Manager at runtime, CLAUDE.md §1.1).
+ * ARN only — the key itself is fetched from Secrets Manager at runtime).
  * The assistant route also gets LLM_BASE_URL and LLM_MODEL_ID (non-secret, from CDK
  * context) and LLM_SECRET_ARN (the ARN of the provider API key; the key is fetched at
  * runtime and cached in memory). Without a base URL or model ID the assistant answers 503.

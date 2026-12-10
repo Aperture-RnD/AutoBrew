@@ -261,7 +261,7 @@ export class ApiStack extends Stack {
           ...(r.operationId === "getNodeHistory"
             ? { CURSOR_SECRET_ARN: props.cursorSecret.secretArn }
             : {}),
-          // Non-secret LLM config + the key secret's ARN (never its value, CLAUDE.md §1.1).
+          // Non-secret LLM config + the key secret's ARN (never its value).
           ...(assistant && llm.baseUrl !== "" && props.llmSecret
             ? {
                 LLM_BASE_URL: llm.baseUrl,

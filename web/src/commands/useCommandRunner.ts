@@ -1,5 +1,5 @@
 /**
- * Command lifecycle in the UI (CLAUDE.md §4.1, requirement §9 "show the device's reported
+ * Command lifecycle in the UI (requirement §9 "show the device's reported
  * state rather than assuming the command was carried out").
  *
  *   idle → sending → pending ──ack──► applied   (show the DEVICE-REPORTED state from the ack)

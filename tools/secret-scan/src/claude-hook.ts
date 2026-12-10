@@ -82,7 +82,7 @@ export function decide(payload: PreToolUseInput, projectDir: string): HookDecisi
     message:
       `block-secrets: refused ${tool} to ${rel}: the content looks like it contains a secret.\n` +
       `${lines.join("\n")}\n` +
-      "Never write credentials into the repo (CLAUDE.md 1.1). Use a placeholder such as <YOUR_TOKEN>, " +
+      "Never write credentials into the repo. Use a placeholder such as <YOUR_TOKEN>, " +
       "read the value at runtime from secrets/ or AWS Secrets Manager, or generate fake test secrets at runtime. " +
       "If this is a false positive, ask the user to add a reviewed entry to tools/secret-scan/allowlist.json.",
   };

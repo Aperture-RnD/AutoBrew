@@ -179,7 +179,7 @@ const ackBase = {
 /**
  * Ack produced by the NODE. Always carries the node's resulting reported control state,
  * whether the command was applied or rejected, so the UI shows what the device is
- * actually doing (CLAUDE.md §1.3: never assume a command worked).
+ * actually doing (never assume a command worked).
  */
 export const NodeCommandAck = z
   .strictObject({

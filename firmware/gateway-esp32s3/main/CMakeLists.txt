@@ -4,5 +4,5 @@ idf_component_register(
     PRIV_REQUIRES nvs_flash esp_partition esp_timer esp_system app_update esp_app_format esp_hw_support
                   ab_core router mqtt_link ble_central offline_store timekeeping provisioning
 )
-# Project code is held to a stricter bar than IDF's default -Werror set (CLAUDE.md §6).
+# Project code is held to a stricter bar than IDF's default -Werror set.
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wextra -Werror -Wformat=2)

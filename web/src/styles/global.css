@@ -1142,3 +1142,38 @@ textarea[aria-invalid="true"] {
   margin: 0;
   color: var(--text-muted);
 }
+
+/* Embedded YouTube videos (Home page): 16:9, full card width. */
+.video {
+  margin: 0;
+}
+.video iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: var(--radius-sm);
+}
+.video figcaption {
+  margin-top: var(--space-2);
+  font-weight: 700;
+}
+.video__play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.video__play:hover,
+.video__play:focus-visible {
+  background: var(--warn-soft);
+}

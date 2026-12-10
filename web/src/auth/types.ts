@@ -5,7 +5,7 @@
  *    compiled out of production builds (`__AUTOBREW_DEV_TOOLS__`).
  *
  * Tokens never leave the implementation except through {@link AuthService.getAccessToken},
- * and both implementations keep them in memory only (CLAUDE.md §1.3).
+ * and both implementations keep them in memory only.
  */
 
 /** The signed-in user as the UI needs it (no tokens, no claims beyond these). */

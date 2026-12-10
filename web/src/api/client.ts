@@ -1,7 +1,7 @@
 /**
  * Minimal, hardened HTTP client for the AutoBrew REST API.
  *
- * Zero Trust toward the API (CLAUDE.md §1.2): every 2xx body is parsed with the `shared/`
+ * Zero Trust toward the API: every 2xx body is parsed with the `shared/`
  * zod schema for that route and REJECTED if it doesn't match; the UI then shows a safe
  * "couldn't verify this data" state instead of rendering unverified data. Error bodies are
  * parsed with the uniform `ApiError` schema; anything else becomes a generic message, so no

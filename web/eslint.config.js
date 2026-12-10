@@ -44,7 +44,7 @@ export default tseslint.config(
         "error",
         {
           selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
-          message: "Never inject raw HTML: render text and let React escape it (CLAUDE.md §1.2).",
+          message: "Never inject raw HTML: render text and let React escape it.",
         },
         {
           selector: "MemberExpression[property.name=/^(innerHTML|outerHTML)$/]",
@@ -63,8 +63,7 @@ export default tseslint.config(
         "error",
         {
           name: "sessionStorage",
-          message:
-            "Auth tokens must stay in memory (CLAUDE.md §1.3). Use src/lib/prefs.ts for UI prefs.",
+          message: "Auth tokens must stay in memory. Use src/lib/prefs.ts for UI prefs.",
         },
       ],
     },

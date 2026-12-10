@@ -2,6 +2,7 @@
  * Home: what AutoBrew is, its sensors and outputs, what it does automatically, how the parts
  * connect, and who built what (requirement §12).
  */
+import { useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../auth/AuthContext";
 import { ContributionTable } from "../components/ContributionTable";
@@ -9,8 +10,17 @@ import { SystemDiagram } from "../components/SystemDiagram";
 import { PageTitle } from "../components/ui";
 import { TEAM } from "../content/team";
 
-/** Public pitch video (hosted on YouTube, linked rather than embedded to keep the strict CSP). */
+/** Public pitch video on YouTube. */
 const PITCH_VIDEO_URL = "https://youtu.be/VkSPOg-xUQE";
+
+/**
+ * Videos embedded on the page. They use YouTube's privacy-enhanced (no-cookie) player, the
+ * only frame source the CSP allows (`frame-src` in http-security.ts).
+ */
+const VIDEOS = [
+  { id: "VkSPOg-xUQE", title: "AutoBrew pitch video" },
+  { id: "9iqfVEu1SXs", title: "AutoBrew milestone demo video" },
+] as const;
 
 /** The public demo (separate build under /demo/, simulated data only). */
 const DEMO_URL = "/demo/";
@@ -41,6 +51,45 @@ const FEATURES = [
     body: "Bluetooth pairing with a passkey, mutual TLS to AWS IoT Core, HTTPS for the web app, and a claim code to add each node to an account.",
   },
 ];
+
+/**
+ * One video, loaded on request: nothing is fetched from YouTube until the visitor clicks
+ * Play (privacy, and no third-party markup on the page before then). Then the no-cookie
+ * player replaces the button and starts playing.
+ */
+function VideoCard({ id, title }: { id: string; title: string }) {
+  const [playing, setPlaying] = useState(false);
+  return (
+    <figure className="card video">
+      {playing ? (
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`}
+          title={title}
+          referrerPolicy="strict-origin-when-cross-origin"
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+        />
+      ) : (
+        <button
+          type="button"
+          className="video__play"
+          onClick={() => {
+            setPlaying(true);
+          }}
+        >
+          <span aria-hidden="true">▶</span> Play: {title}
+        </button>
+      )}
+      <figcaption>
+        {title} (
+        <a href={`https://www.youtube.com/watch?v=${id}`} rel="noopener noreferrer">
+          watch on YouTube
+        </a>
+        )
+      </figcaption>
+    </figure>
+  );
+}
 
 export function HomePage() {
   const { status } = useAuth();
@@ -123,6 +172,15 @@ export function HomePage() {
             command only to the node it addresses.
           </li>
         </ul>
+      </section>
+
+      <section className="stack" aria-labelledby="videos">
+        <h2 id="videos">Videos</h2>
+        <div className="card-grid">
+          {VIDEOS.map((v) => (
+            <VideoCard key={v.id} id={v.id} title={v.title} />
+          ))}
+        </div>
       </section>
 
       <section className="stack" aria-labelledby="connect">

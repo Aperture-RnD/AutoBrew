@@ -1,5 +1,5 @@
 /**
- * Uniform API error shape (CLAUDE.md §6). No stack traces or internals ever reach a
+ * Uniform API error shape. No stack traces or internals ever reach a
  * client; `requestId` lets support correlate with server logs.
  *
  * BOLA rule: a node that does not exist and a node owned by someone else both return

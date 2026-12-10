@@ -112,6 +112,9 @@ export interface CspOptions {
   styleSrcExtra?: readonly string[];
 }
 
+/** The one origin the site may frame: YouTube's no-cookie embed player. */
+export const YOUTUBE_EMBED_ORIGIN = "https://www.youtube-nocookie.com";
+
 /** Allowed shapes for connect-src origins: https/wss origins, no wildcard, no path. */
 const ORIGIN_PATTERN = /^(https|wss):\/\/[a-z0-9.-]+(:\d{1,5})?$/;
 /** CSP source expressions that are never acceptable in any profile. */
@@ -139,6 +142,9 @@ export function contentSecurityPolicy(opts: CspOptions): string {
     "font-src 'self'",
     ["connect-src 'self'", ...new Set(opts.connectSrc)].join(" "),
     "worker-src 'self'",
+    // Only YouTube's privacy-enhanced player may be framed (the pitch and milestone videos
+    // on the Home page); every other frame source falls back to nothing.
+    `frame-src ${YOUTUBE_EMBED_ORIGIN}`,
     "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",

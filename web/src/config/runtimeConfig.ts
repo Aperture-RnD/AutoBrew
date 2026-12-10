@@ -4,7 +4,7 @@
  * Everything here is PUBLIC and non-secret (API base URL, Cognito pool and app-client IDs,
  * feature flags). It is fetched at runtime rather than baked into `VITE_*` variables so one
  * build can be promoted between environments, and so no value ever looks like a build-time
- * secret (CLAUDE.md §1.1). The file is validated strictly: unknown keys are rejected.
+ * secret. The file is validated strictly: unknown keys are rejected.
  *
  * Backends: `mocks: true` (dev-tools builds only) serves the simulator through MSW; otherwise
  * the app calls `apiBaseUrl` with Cognito tokens. Auth flows (ADR-0008): production uses SRP

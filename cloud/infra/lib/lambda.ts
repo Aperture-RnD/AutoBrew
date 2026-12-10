@@ -22,7 +22,7 @@ export interface AutobrewFunctionProps {
   entry: string;
   /** Exported handler name. */
   handler: string;
-  /** Non-secret configuration only (CLAUDE.md §1.1: secrets come from Secrets Manager). */
+  /** Non-secret configuration only (secrets come from Secrets Manager). */
   environment: Record<string, string>;
   timeout?: Duration;
   memorySize?: number;

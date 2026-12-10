@@ -2,7 +2,7 @@
  * ab_json.h - strict, bounded, allocation-free JSON reader and writer for the gateway.
  *
  * Why not cJSON: cJSON allocates per node on the heap, which the firmware rules forbid on hot
- * paths (CLAUDE.md §6), and it is lenient (duplicate keys, any depth). Every MQTT message the
+ * paths, and it is lenient (duplicate keys, any depth). Every MQTT message the
  * gateway reads comes from across a trust boundary, so this reader is deliberately strict:
  *  - fixed token array supplied by the caller, bounded nesting depth;
  *  - top level must be an object; trailing garbage rejected;

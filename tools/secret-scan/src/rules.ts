@@ -31,7 +31,7 @@ export const SHARED_CONTENT_RULES: readonly ContentRule[] = SHARED_RULES.map((r)
 /**
  * Scanner-only policy rule: a VITE_* variable whose name suggests a secret.
  * Vite inlines every VITE_* value into the public JS bundle, so such a name is
- * a leak by construction (CLAUDE.md 1.1), whatever its value.
+ * a leak by construction, whatever its value.
  */
 export const viteEnvNameRule: ContentRule = {
   id: "vite-secret-env-name",

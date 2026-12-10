@@ -285,7 +285,7 @@ export const ReportIntervalS = z.int().min(REPORT_INTERVAL_MIN_S).max(REPORT_INT
 
 /**
  * The device-reported indicator state: what the node says it is *actually* doing.
- * Command acks carry this so the UI never has to assume a command worked (CLAUDE.md §1.3).
+ * Command acks carry this so the UI never has to assume a command worked.
  */
 export const ReportedControlState = z.strictObject({
   mode: Mode,
