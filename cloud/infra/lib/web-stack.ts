@@ -73,6 +73,11 @@ export interface WebStackProps extends StackProps {
 export interface SiteContent {
   /** Absolute path of the production web build (`npm run build:web` → `web/dist`). */
   assetsDir: string;
+  /**
+   * Absolute path of the public demo build (`npm run -w web build:demo` → `web/dist-demo`),
+   * published under `/demo/`. Omitted when it has not been built.
+   */
+  demoAssetsDir?: string;
   userPool: IUserPool;
   client: IUserPoolClient;
 }
@@ -221,12 +226,50 @@ export class WebStack extends Stack {
         })
       : undefined;
 
-    // Client-side routes (no file extension) are served index.html.
+    // Client-side routes (no file extension) are served index.html. A bare "/demo" is
+    // redirected to "/demo/" so it reaches the demo app instead of the real app's 404 page.
     const spaRewrite = new CfFunction(this, "SpaRewrite", {
       runtime: FunctionRuntime.JS_2_0,
       code: FunctionCode.fromInline(
-        "function handler(event){var r=event.request;if(r.uri.indexOf('.')===-1){r.uri='/index.html';}return r;}",
+        "function handler(event){var r=event.request;" +
+          "if(r.uri==='/demo'){return {statusCode:301,statusDescription:'Moved Permanently',headers:{location:{value:'/demo/'}}};}" +
+          "if(r.uri.indexOf('.')===-1){r.uri='/index.html';}return r;}",
       ),
+    });
+
+    // The public demo (separate build under /demo/, simulated data only). Its client-side
+    // routes get the demo's own index.html, never the real app's.
+    const demoRewrite = new CfFunction(this, "DemoSpaRewrite", {
+      runtime: FunctionRuntime.JS_2_0,
+      code: FunctionCode.fromInline(
+        "function handler(event){var r=event.request;if(r.uri.indexOf('.')===-1){r.uri='/demo/index.html';}return r;}",
+      ),
+    });
+
+    // Demo headers: production's, except the CSP profile (no Cognito origin; the Trusted
+    // Types policy for the mock worker). See CSP_PROFILES.demo.
+    const demoHeaders = new ResponseHeadersPolicy(this, "DemoSecurityHeaders", {
+      comment: "AutoBrew demo security headers (shared definition, demo CSP profile)",
+      securityHeadersBehavior: {
+        strictTransportSecurity: {
+          accessControlMaxAge: Duration.seconds(HSTS.maxAgeSeconds),
+          includeSubdomains: HSTS.includeSubDomains,
+          preload: HSTS.preload,
+          override: true,
+        },
+        contentSecurityPolicy: {
+          contentSecurityPolicy: contentSecurityPolicy(CSP_PROFILES.demo()),
+          override: true,
+        },
+        contentTypeOptions: { override: true },
+        frameOptions: { frameOption: HeadersFrameOption.DENY, override: true },
+        referrerPolicy: { referrerPolicy: cloudFrontReferrerPolicy(), override: true },
+      },
+      customHeadersBehavior: {
+        customHeaders: Object.entries(staticSecurityHeaders())
+          .filter(([name]) => !DEDICATED_HEADERS.has(name))
+          .map(([header, value]) => ({ header, value, override: true })),
+      },
     });
 
     const custom =
@@ -239,6 +282,9 @@ export class WebStack extends Stack {
           }
         : {};
 
+    // One origin (and one Origin Access Control) for the real app and the demo.
+    const siteOrigin = S3BucketOrigin.withOriginAccessControl(site);
+
     this.distribution = new Distribution(this, "Cdn", {
       comment: "AutoBrew web + API",
       defaultRootObject: "index.html",
@@ -250,7 +296,7 @@ export class WebStack extends Stack {
       logFilePrefix: "cloudfront/",
       ...custom,
       defaultBehavior: {
-        origin: S3BucketOrigin.withOriginAccessControl(site),
+        origin: siteOrigin,
         viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         responseHeadersPolicy: headers,
         cachePolicy: CachePolicy.CACHING_OPTIMIZED,
@@ -260,6 +306,15 @@ export class WebStack extends Stack {
         ],
       },
       additionalBehaviors: {
+        "/demo/*": {
+          origin: siteOrigin,
+          viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+          responseHeadersPolicy: demoHeaders,
+          cachePolicy: CachePolicy.CACHING_OPTIMIZED,
+          functionAssociations: [
+            { function: demoRewrite, eventType: FunctionEventType.VIEWER_REQUEST },
+          ],
+        },
         "/v1/*": {
           origin: new RestApiOrigin(props.api),
           viewerProtocolPolicy: ViewerProtocolPolicy.HTTPS_ONLY,
@@ -321,10 +376,26 @@ export class WebStack extends Stack {
         Source.jsonData("config.json", config),
       ],
       prune: true, // remove files of earlier builds (hashed asset names change per build)
+      // demo/ belongs to the demo deployment below; excluded here so this prune keeps it.
+      exclude: ["demo/*"],
       distribution: this.distribution,
       distributionPaths: ["/*"],
       memoryLimit: 512,
     });
+    if (content.demoAssetsDir !== undefined) {
+      // The demo ships its own config.json (mock API under /demo/, mock sign-in) and the
+      // mock worker; neither is served outside /demo/.
+      const demo = new BucketDeployment(this, "DemoDeployment", {
+        destinationBucket: site,
+        destinationKeyPrefix: "demo/",
+        sources: [Source.asset(content.demoAssetsDir)],
+        prune: true,
+        distribution: this.distribution,
+        distributionPaths: ["/demo/*"],
+        memoryLimit: 512,
+      });
+      demo.node.addDependency(deployment);
+    }
 
     // CDK's BucketDeployment handler (a singleton Lambda that only runs during a deploy).
     // Its role and runtime are generated by CDK; findings are acknowledged on that role and

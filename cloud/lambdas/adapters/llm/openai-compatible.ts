@@ -39,10 +39,30 @@ const MIN_RETRY_BUDGET_MS = 3_000;
 /** Allowed model identifiers (provider IDs like `glm-4.5-air`, `org/model:tag`). */
 const MODEL_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$/;
 
+/**
+ * Reasoning effort values the adapter will send. Reasoning models (OpenAI's GPT-5 and
+ * later) accept a model-dependent subset; the lowest one a model supports uses the fewest
+ * hidden "thinking" tokens, which is what a short, data-grounded answer needs.
+ */
+export const REASONING_EFFORTS = ["none", "minimal", "low", "medium", "high"] as const;
+export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
+
+/** True when `v` is one of the allowed reasoning effort values. */
+export function isReasoningEffort(v: string): v is ReasoningEffort {
+  return (REASONING_EFFORTS as readonly string[]).includes(v);
+}
+
 /** Configuration of the adapter. */
 export interface OpenAiCompatibleOptions {
   baseUrl: string;
   model: string;
+  /**
+   * Set for a reasoning model. The request then uses the reasoning-model fields
+   * (`max_completion_tokens`, `reasoning_effort`) and leaves out `temperature`, which
+   * those models reject. Unset keeps the classic Chat Completions fields that most
+   * OpenAI-compatible servers expect.
+   */
+  reasoningEffort?: ReasoningEffort;
   key: ApiKeySource;
   log: Logger;
   /** Opt-in for `http://127.0.0.1` / `localhost` (tests, local model servers). */
@@ -130,6 +150,7 @@ function classify(status: number): { reason: LlmError["reason"]; retry: boolean 
 /** The real provider adapter. */
 export class OpenAiCompatibleProvider implements LlmProvider {
   readonly model: string;
+  private readonly reasoningEffort: ReasoningEffort | undefined;
   private readonly url: URL;
   private readonly key: ApiKeySource;
   private readonly log: Logger;
@@ -142,6 +163,7 @@ export class OpenAiCompatibleProvider implements LlmProvider {
   constructor(o: OpenAiCompatibleOptions) {
     this.url = completionsUrl(o.baseUrl, o.model, o.allowLoopbackHttp ?? false);
     this.model = o.model;
+    this.reasoningEffort = o.reasoningEffort;
     this.key = o.key;
     this.log = o.log;
     this.attemptTimeoutMs = o.attemptTimeoutMs ?? ATTEMPT_TIMEOUT_MS;
@@ -159,11 +181,16 @@ export class OpenAiCompatibleProvider implements LlmProvider {
   async complete(req: LlmRequest): Promise<LlmResult> {
     const deadline = this.now() + req.deadlineMs;
     // Request body: model, messages and limits only. Deliberately no tools/functions.
+    // Reasoning models count their hidden reasoning against max_completion_tokens and
+    // reject a custom temperature, so they get a different set of limit fields.
+    const limits =
+      this.reasoningEffort === undefined
+        ? { max_tokens: req.maxTokens, temperature: req.temperature }
+        : { max_completion_tokens: req.maxTokens, reasoning_effort: this.reasoningEffort };
     const body = JSON.stringify({
       model: this.model,
       messages: req.messages,
-      max_tokens: req.maxTokens,
-      temperature: req.temperature,
+      ...limits,
       stream: false,
     });
     let last: LlmError = new LlmError("timeout");

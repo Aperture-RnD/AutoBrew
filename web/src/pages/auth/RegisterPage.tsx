@@ -57,6 +57,11 @@ export function RegisterPage() {
       <p className="muted">
         You'll get a confirmation code by email. After that you can add your AutoBrew nodes.
       </p>
+      <p className="small">
+        <strong>Please use a Gmail address</strong>, or sign in with the test account listed in our
+        README. University email systems often hold our confirmation emails, so the code may never
+        arrive.
+      </p>
       {error ? (
         <Callout tone="critical" role="alert">
           <p>{error}</p>

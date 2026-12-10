@@ -37,8 +37,12 @@ export function DashboardPage() {
         <div className="card stack">
           <h2>No nodes yet</h2>
           <p>
-            Add your first AutoBrew node with the node ID and claim code printed on its label. It
-            will appear here as soon as it reports.
+            Add your first AutoBrew node with its node ID and claim code. To get the node ID,
+            connect the node to a computer over USB, open its serial console and type{" "}
+            <code>autobrew label</code>. The claim code is created when the node is registered in
+            AWS with <code>npm run provision</code>, which saves it in{" "}
+            <code>secrets/aws/claim-codes.json</code> on the computer that ran it. The node will
+            appear here as soon as it reports.
           </p>
           <div>
             <Link className="button" to="/nodes/claim">

@@ -1,7 +1,19 @@
-/** Home: what AutoBrew is, what it measures, what it does automatically (requirement §12). */
+/**
+ * Home: what AutoBrew is, its sensors and outputs, what it does automatically, how the parts
+ * connect, and who built what (requirement §12).
+ */
 import { Link } from "react-router";
 import { useAuth } from "../auth/AuthContext";
+import { ContributionTable } from "../components/ContributionTable";
+import { SystemDiagram } from "../components/SystemDiagram";
 import { PageTitle } from "../components/ui";
+import { TEAM } from "../content/team";
+
+/** Public pitch video (hosted on YouTube, linked rather than embedded to keep the strict CSP). */
+const PITCH_VIDEO_URL = "https://youtu.be/VkSPOg-xUQE";
+
+/** The public demo (separate build under /demo/, simulated data only). */
+const DEMO_URL = "/demo/";
 
 const FEATURES = [
   {
@@ -55,8 +67,28 @@ export function HomePage() {
               </Link>
             </>
           )}
+          <a className="button button--secondary" href={PITCH_VIDEO_URL} rel="noopener noreferrer">
+            Watch the pitch video
+          </a>
         </div>
       </section>
+
+      {__AUTOBREW_DEMO__ ? null : (
+        <section className="callout callout--info" aria-labelledby="try-demo">
+          <h2 id="try-demo">Try it without hardware</h2>
+          <p>
+            The demo runs the whole app on simulated fermenters, so you can try alerts, a broken
+            sensor, a gateway outage with offline recovery, manual control and failed commands in a
+            few minutes. Open it, then use the Testing Tools panel at the top of the page.
+          </p>
+          <p>
+            {/* Plain <a>: the demo is a separate app under /demo/, not a route of this one. */}
+            <a className="button" href={DEMO_URL}>
+              Try the demo (no hardware needed)
+            </a>
+          </p>
+        </section>
+      )}
 
       <section aria-labelledby="features">
         <h2 id="features">Features</h2>
@@ -91,6 +123,34 @@ export function HomePage() {
             command only to the node it addresses.
           </li>
         </ul>
+      </section>
+
+      <section className="stack" aria-labelledby="connect">
+        <h2 id="connect">How it connects</h2>
+        <p className="prose">
+          Two sensor nodes send readings over encrypted Bluetooth LE to one ESP32-S3 gateway. The
+          gateway publishes them to AWS IoT Core over MQTT with TLS, and an IoT Rule stores them in
+          DynamoDB. This web app reads them through API Gateway and Lambda over HTTPS, and commands
+          travel back the same way to the one node they are for.{" "}
+          <Link to="/architecture">More on the architecture</Link>
+        </p>
+        <SystemDiagram />
+      </section>
+
+      <section className="card" aria-labelledby="team">
+        <h2 id="team">Team</h2>
+        <ul className="prose">
+          {TEAM.map((m) => (
+            <li key={m.name}>
+              <strong>{m.name}</strong>: {m.contributions.join("; ")}.
+            </li>
+          ))}
+        </ul>
+        <h3 id="team-split">Contribution by component</h3>
+        <ContributionTable labelId="team-split" />
+        <p>
+          <Link to="/team">More about the team</Link>
+        </p>
       </section>
     </div>
   );

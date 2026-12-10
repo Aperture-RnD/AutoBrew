@@ -34,7 +34,7 @@
     "lint:openapi": "redocly lint docs/api/openapi.yaml",
     "dev:web": "npm run dev -w web",
     "dev:web:local": "npm run dev:local -w web",
-    "build:web": "npm run build -w web",
+    "build:web": "npm run build -w web && npm run build:demo -w web",
     "test:web": "npm test -w web",
     "test:e2e": "npm run test:e2e -w web",
     "test:e2e:local": "npm run test:e2e:local -w web",

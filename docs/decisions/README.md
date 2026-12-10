@@ -15,6 +15,7 @@
 | [0011](ADR-0011-local-https-parity.md) | Local HTTPS mirrors production HTTPS | Accepted |
 | [0012](ADR-0012-api-rate-limit-counters.md) | Per-user and per-node API rate limits in the single table | Proposed |
 | [0013](ADR-0013-course-release-aws-account.md) | Course-release AWS account: us-east-2, no CloudFront WAF, `aws login` | Accepted |
+| [0014](ADR-0014-public-demo.md) | Public demo with simulated data at `/demo/` | Accepted |
 
 New ADRs: copy the structure (Status · Context · Decision · Alternatives · Consequences),
 number sequentially, never rewrite an accepted ADR — supersede it with a new one.

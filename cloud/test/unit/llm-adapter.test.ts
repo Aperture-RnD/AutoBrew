@@ -18,6 +18,7 @@ import {
 } from "../../lambdas/adapters/llm/key-cache.ts";
 import {
   MAX_LLM_RESPONSE_BYTES,
+  isReasoningEffort,
   OpenAiCompatibleProvider,
   completionsUrl,
 } from "../../lambdas/adapters/llm/openai-compatible.ts";
@@ -151,6 +152,33 @@ describe("OpenAiCompatibleProvider", () => {
     expect(JSON.stringify(seen[0]?.body)).not.toMatch(/"tools"|"functions"|"tool_choice"/);
     expectCleanLogs(log.lines);
     expect(log.lines.join("\n")).toContain('"promptTokens":120');
+  });
+
+  it("for a reasoning model sends max_completion_tokens + reasoning_effort and no temperature", async () => {
+    const p = new OpenAiCompatibleProvider({
+      baseUrl,
+      model: "fake-reasoning-v1",
+      reasoningEffort: "none",
+      key: countingKey(),
+      log: recordingLogger(),
+      allowLoopbackHttp: true,
+      sleep: () => Promise.resolve(),
+    });
+    await p.complete(req());
+    expect(Object.keys(seen[0]?.body ?? {}).sort()).toEqual(
+      ["max_completion_tokens", "messages", "model", "reasoning_effort", "stream"].sort(),
+    );
+    expect(seen[0]?.body).toMatchObject({
+      max_completion_tokens: 600,
+      reasoning_effort: "none",
+    });
+  });
+
+  it("allowlists reasoning effort values", () => {
+    expect(isReasoningEffort("none")).toBe(true);
+    expect(isReasoningEffort("minimal")).toBe(true);
+    expect(isReasoningEffort("extreme")).toBe(false);
+    expect(isReasoningEffort("")).toBe(false);
   });
 
   it("retries once after a timeout and succeeds", async () => {

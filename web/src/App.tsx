@@ -75,6 +75,12 @@ export const routes = [
 function WithDevTools({ enabled }: { enabled: boolean }) {
   return (
     <>
+      {__AUTOBREW_DEMO__ ? (
+        // Plain <a> (not a router Link): it leaves the /demo/ app for the real site.
+        <p className="demo-banner" role="note">
+          Demo mode: simulated data, no real devices. <a href="/">Go to the real AutoBrew site</a>
+        </p>
+      ) : null}
       {enabled && DevPanel ? (
         <Suspense fallback={null}>
           <DevPanel />
@@ -103,9 +109,11 @@ export function createQueryClient(opts: { retryDelayMs?: number } = {}): QueryCl
 export function App({ config, auth }: { config: RuntimeConfig; auth: AuthService }) {
   const [queryClient] = useState(createQueryClient);
   const [router] = useState(() =>
-    createBrowserRouter([
-      { element: <WithDevTools enabled={config.mocks === true} />, children: routes },
-    ]),
+    createBrowserRouter(
+      [{ element: <WithDevTools enabled={config.mocks === true} />, children: routes }],
+      // "/demo" in the demo build, so its links and routes stay under /demo/.
+      { basename: import.meta.env.BASE_URL.replace(/\/$/, "") || "/" },
+    ),
   );
   // Never leave one user's device data cached for the next session.
   const onSessionEnd = useCallback(() => {

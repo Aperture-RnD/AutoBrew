@@ -27,6 +27,14 @@ export async function devPanel(page: Page) {
   return panel;
 }
 
+/** Opens the panel's "More tools" section (error simulation, inbox, labels); idempotent. */
+export async function moreTools(page: Page) {
+  const panel = await devPanel(page);
+  const more = panel.locator("details.dev-panel__more");
+  if ((await more.getAttribute("open")) === null) await more.locator("summary").first().click();
+  return panel;
+}
+
 /** Collapses the dev tools panel so it doesn't cover the page on small screens. */
 export async function closeDevPanel(page: Page) {
   const panel = page.getByTestId("dev-panel");

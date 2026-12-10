@@ -26,7 +26,8 @@ async function bootstrap(): Promise<void> {
   if (!rootEl) return;
   const root = createRoot(rootEl);
   try {
-    const config = await loadRuntimeConfig();
+    // Next to the app: "/config.json" for the real app, "/demo/config.json" for the demo.
+    const config = await loadRuntimeConfig(fetch, `${import.meta.env.BASE_URL}config.json`);
     if (__AUTOBREW_DEV_TOOLS__ && config.mocks === true) {
       const { startMockApi } = await import("./mocks/browser");
       await startMockApi(config.apiBaseUrl);

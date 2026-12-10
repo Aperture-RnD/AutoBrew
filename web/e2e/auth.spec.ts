@@ -1,7 +1,7 @@
 /** Account flows against the dev mock identity provider (same states as Cognito). */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { closeDevPanel, devPanel, expectAccessible, open } from "./helpers";
+import { closeDevPanel, devPanel, expectAccessible, moreTools, open } from "./helpers";
 
 /** `features.mfa` of the config the e2e build serves (TOTP cases run only when it's on). */
 const MFA_ON =
@@ -102,7 +102,7 @@ test("a revoked session sends the user back to sign-in with an explanation", asy
   const panel = await devPanel(page);
   await panel.getByRole("button", { name: "Sign in as demo brewer" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Your fermentations" })).toBeVisible();
-  await panel.getByRole("button", { name: "Expire session" }).click();
+  await (await moreTools(page)).getByRole("button", { name: "Expire session" }).click();
   // The next API call (immediate refetch or the 10 s poll) gets a 401.
   await expect(page.getByText("Your session ended")).toBeVisible({ timeout: 25_000 });
 });

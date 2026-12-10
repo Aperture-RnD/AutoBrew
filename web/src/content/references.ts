@@ -239,8 +239,9 @@ export const REFERENCES: readonly ReferenceGroup[] = [
     title: "Assistant",
     items: [
       {
-        name: "Language model",
-        use: "Answers questions on the Assistant page. The provider and model are set when the cloud is deployed. Each answer shows the model ID it came from.",
+        name: "OpenAI GPT 6 Luna",
+        url: "https://developers.openai.com/api/docs/models",
+        use: "Language model that answers questions on the Assistant page, at its lowest thinking setting. Each answer shows the model ID it came from.",
       },
       {
         name: "OpenAI-compatible Chat Completions API",
@@ -319,8 +320,16 @@ export const REFERENCES: readonly ReferenceGroup[] = [
     title: "AI tools",
     items: [
       {
-        name: "Models used for Coding Help & Web Research",
-        use: "Opus 5.5, Astra 6.2, Astra 6, Sol 6.2, Sol 6",
+        name: "Claude Opus 5.5 with Claude Code",
+        use: "Main programming help and documentation lookups.",
+      },
+      {
+        name: "Gemini Neon",
+        use: "Research, and a second opinion when another model's answer was unclear.",
+      },
+      {
+        name: "ChatGPT Astra 6.2",
+        use: "Early research and architecture review.",
       },
     ],
   },

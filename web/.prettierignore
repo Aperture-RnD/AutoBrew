@@ -1,5 +1,6 @@
 dist
 dist-e2e
+dist-demo
 coverage
 test-results
 playwright-report

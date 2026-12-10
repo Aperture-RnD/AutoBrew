@@ -191,11 +191,14 @@ export function parseRuntimeConfig(raw: unknown, devTools: boolean): RuntimeConf
   };
 }
 
-/** Fetches and validates `/config.json` (same origin, never cached). */
-export async function loadRuntimeConfig(fetchImpl: typeof fetch = fetch): Promise<RuntimeConfig> {
+/** Fetches and validates `config.json` next to the app (same origin, never cached). */
+export async function loadRuntimeConfig(
+  fetchImpl: typeof fetch = fetch,
+  url = "/config.json",
+): Promise<RuntimeConfig> {
   let res: Response;
   try {
-    res = await fetchImpl("/config.json", {
+    res = await fetchImpl(url, {
       cache: "no-store",
       credentials: "omit",
       redirect: "error",

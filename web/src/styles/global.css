@@ -345,6 +345,12 @@ main:focus,
   gap: var(--space-4);
   grid-template-columns: 1fr;
 }
+/* A card grid used as a list (e.g. the team) shows cards, not bullet points. */
+ul.card-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
 @media (min-width: 700px) {
   .card-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -993,6 +999,62 @@ figure {
   font-size: 0.95rem;
   margin: 0 0 var(--space-1);
 }
+.dev-panel > summary {
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: 1rem;
+}
+.dev-panel__hint {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.dev-panel__step {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+.dev-panel__step p {
+  margin: 0;
+}
+.dev-panel__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+/* The chosen situation stands out, not only by colour (bold + border). */
+.dev-panel__choices [aria-pressed="true"] {
+  font-weight: 700;
+  border-width: 2px;
+  border-color: var(--text);
+}
+.dev-panel__more {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--border);
+}
+.dev-panel__more > summary {
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.dev-panel__more > .dev-panel__body {
+  padding: 0;
+}
+/* Demo-only banner: every page of the public demo says its data is simulated. */
+.demo-banner {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  text-align: center;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 700;
+  border-bottom: 1px solid var(--border);
+}
+.demo-banner a {
+  color: inherit;
+}
 
 /* -------------------------------------------------------------- assistant */
 
@@ -1074,4 +1136,9 @@ textarea[aria-invalid="true"] {
   .assistant-values {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+.dev-panel__note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--text-muted);
 }

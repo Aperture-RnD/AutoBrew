@@ -109,14 +109,43 @@ describe("shared definition → CloudFront (CDK synth)", () => {
     t = synthWeb();
   }, 120_000);
 
-  it("the response headers policy equals the shared production headers exactly", () => {
-    const policies = t.findResources("AWS::CloudFront::ResponseHeadersPolicy");
-    const [policy] = Object.values(policies) as {
-      Properties: { ResponseHeadersPolicyConfig: Parameters<typeof headersFromPolicy>[0] };
+  /** The synthesized response headers policy whose comment starts with `prefix`. */
+  const policyNamed = (prefix: string) => {
+    const policies = Object.values(t.findResources("AWS::CloudFront::ResponseHeadersPolicy")) as {
+      Properties: {
+        ResponseHeadersPolicyConfig: Parameters<typeof headersFromPolicy>[0] & { Comment: string };
+      };
     }[];
-    if (policy === undefined) throw new Error("no response headers policy synthesized");
-    const synthesized = headersFromPolicy(policy.Properties.ResponseHeadersPolicyConfig);
-    expect(synthesized).toEqual(securityHeaders(CSP_PROFILES.production(REGION)));
+    const policy = policies.find((p) =>
+      p.Properties.ResponseHeadersPolicyConfig.Comment.startsWith(prefix),
+    );
+    if (policy === undefined) throw new Error(`no response headers policy "${prefix}"`);
+    return headersFromPolicy(policy.Properties.ResponseHeadersPolicyConfig);
+  };
+
+  it("the response headers policy equals the shared production headers exactly", () => {
+    expect(policyNamed("AutoBrew security headers")).toEqual(
+      securityHeaders(CSP_PROFILES.production(REGION)),
+    );
+  });
+
+  it("the /demo/* policy is production's except a CSP with no Cognito origin + the mock worker policy", () => {
+    const demo = policyNamed("AutoBrew demo security headers");
+    expect(demo).toEqual(securityHeaders(CSP_PROFILES.demo()));
+    const prod = securityHeaders(CSP_PROFILES.production(REGION));
+    const strip = (h: Record<string, string>) => {
+      const rest = { ...h };
+      delete rest["content-security-policy"];
+      return rest;
+    };
+    expect(strip(demo)).toEqual(strip(prod));
+    const d = parseCsp(demo["content-security-policy"] ?? "");
+    const p = parseCsp(prod["content-security-policy"] ?? "");
+    // The demo can reach nothing but its own origin (no identity provider, no other API).
+    expect(d["connect-src"]).toBe("'self'");
+    expect(d["trusted-types"]).toBe("default");
+    for (const k of Object.keys(p))
+      if (k !== "connect-src" && k !== "trusted-types") expect(d[k]).toBe(p[k]);
   });
 
   it("the local profile equals production except the CSP connect-src origins", () => {

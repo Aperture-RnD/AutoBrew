@@ -27,7 +27,7 @@ import { DynamoApiStore } from "../adapters/aws/dynamo-api-store.ts";
 import { createIotPublisher } from "../adapters/aws/iot-publisher.ts";
 import { secretsManagerKeySource } from "../adapters/aws/llm-key.ts";
 import { powertoolsLogger } from "../adapters/aws/logger.ts";
-import { OpenAiCompatibleProvider } from "../adapters/llm/openai-compatible.ts";
+import { isReasoningEffort, OpenAiCompatibleProvider } from "../adapters/llm/openai-compatible.ts";
 
 /** Reads a required env var (fails the cold start loudly if CDK didn't set it). */
 function required(name: string): string {
@@ -44,10 +44,17 @@ function createAssistantProvider(log: Logger): Promise<LlmProvider | null> {
   const baseUrl = process.env["LLM_BASE_URL"] ?? "";
   const model = process.env["LLM_MODEL_ID"] ?? "";
   if (baseUrl === "" || model === "") return Promise.resolve(null);
+  // Optional; set (and allowlisted) only for reasoning models. Anything else fails the cold
+  // start loudly instead of sending an unexpected value to the provider.
+  const effort = process.env["LLM_REASONING_EFFORT"] ?? "";
+  if (effort !== "" && !isReasoningEffort(effort)) {
+    throw new Error("LLM_REASONING_EFFORT has an invalid value");
+  }
   return Promise.resolve(
     new OpenAiCompatibleProvider({
       baseUrl,
       model,
+      ...(effort === "" ? {} : { reasoningEffort: effort }),
       key: secretsManagerKeySource(required("LLM_SECRET_ARN")),
       log,
     }),

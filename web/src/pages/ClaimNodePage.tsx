@@ -1,5 +1,6 @@
 /**
- * Add (claim) a node: node ID + claim code from the label, optional name. The claim code is
+ * Add (claim) a node: node ID (from the node's USB console) + claim code (from provisioning),
+ * optional name. The claim code is
  * normalized client-side (`normalizeClaimCode`: case, spaces, look-alike characters) exactly
  * as the API expects. A wrong code and an unknown node produce the same message, matching
  * the API's anti-enumeration behaviour. After claiming, the owner can pair the node.
@@ -59,7 +60,7 @@ export function ClaimNodePage() {
   const failure = claim.error instanceof ApiClientError ? claim.error.failure : null;
   const friendly =
     failure?.kind === "http" && failure.status === 404
-      ? "We couldn't match that node ID and claim code. Check both against the label and try again."
+      ? "We couldn't match that node ID and claim code. Check both and try again."
       : failure?.kind === "http" && failure.status === 409
         ? "This node is already registered to another account. If you bought it second-hand, ask the previous owner to remove it."
         : failure?.kind === "http" && failure.status === 429
@@ -70,7 +71,9 @@ export function ClaimNodePage() {
     <div className="card auth-card stack">
       <PageTitle title="Add a node">Add a node</PageTitle>
       <p className="muted">
-        You'll find the node ID and claim code on the label on the back of your AutoBrew node.
+        Node ID: connect the node over USB, open its serial console and type{" "}
+        <code>autobrew label</code>. Claim code: created when the node was registered with{" "}
+        <code>npm run provision</code>, saved in <code>secrets/aws/claim-codes.json</code>.
       </p>
       {claim.isError ? (
         friendly ? (

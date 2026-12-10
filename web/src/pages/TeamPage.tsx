@@ -1,4 +1,5 @@
-/** Team: each member and what they built (requirement §12). */
+/** Team: each member, what they built, and the per-component split (requirement §6/§12). */
+import { ContributionTable } from "../components/ContributionTable";
 import { PageTitle } from "../components/ui";
 import { TEAM, TEAM_IS_PLACEHOLDER } from "../content/team";
 
@@ -16,6 +17,10 @@ export function TeamPage() {
           Member names and contributions are being finalised.
         </p>
       ) : null}
+      <section className="card" aria-labelledby="split">
+        <h2 id="split">Contribution by component</h2>
+        <ContributionTable labelId="split" />
+      </section>
       <ul className="card-grid">
         {TEAM.map((m) => (
           <li key={m.name} className="card">

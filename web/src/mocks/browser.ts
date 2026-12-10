@@ -14,7 +14,8 @@ import {
   type ApiFault,
 } from "./control";
 
-const WORKER_URL = "/mockServiceWorker.js";
+/** Under the app's base path, so the demo's worker scope is /demo/ and never the real app. */
+const WORKER_URL = `${import.meta.env.BASE_URL}mockServiceWorker.js`;
 
 interface TrustedTypePolicyFactoryLike {
   createPolicy(name: string, rules: { createScriptURL?: (input: string) => string }): unknown;

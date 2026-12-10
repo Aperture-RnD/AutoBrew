@@ -11,6 +11,7 @@ import {
   devPanel,
   expectAccessible,
   expectNoHorizontalScroll,
+  moreTools,
   open,
   signInDemo,
   snap,
@@ -103,7 +104,7 @@ test("claim a node with its label code (normalized), then open pairing", async (
 }, testInfo) => {
   // A fresh account owns nothing; claim node A with the fake label code from the dev panel.
   await open(page, "/register");
-  const panel = await devPanel(page);
+  const panel = await moreTools(page);
   await panel.getByText("Simulated node labels (fake)").click();
   const label = await panel.locator("li", { hasText: NODE_A }).textContent();
   const claim = /claim ([0-9A-Z-]{19})/.exec(label ?? "")?.[1] ?? "";
@@ -145,7 +146,7 @@ test("claim a node with its label code (normalized), then open pairing", async (
 
 test("pairing-from-web-app: gateway ack is shown and the passkey never is", async ({ page }) => {
   await signInDemo(page, { scenario: "pairing-from-web-app" });
-  const panel = await devPanel(page);
+  const panel = await moreTools(page);
   await panel.getByText("Simulated node labels (fake)").click();
   const items = await panel.locator("li", { hasText: "passkey" }).allTextContents();
   const nodeC = items.find((t) => !t.includes(NODE_A) && !t.includes(NODE_B));

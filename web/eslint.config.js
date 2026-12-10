@@ -10,6 +10,7 @@ export default tseslint.config(
     ignores: [
       "dist/**",
       "dist-e2e/**",
+      "dist-demo/**",
       "dist-local/**",
       "node_modules/**",
       "test-results/**",

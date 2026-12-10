@@ -224,12 +224,39 @@ describe("Assistant wiring (ADR-0005)", () => {
     const env = assistantEnv(tpl);
     expect(env["LLM_BASE_URL"]).toBe("https://llm.example.test/api/v4");
     expect(env["LLM_MODEL_ID"]).toBe("example-model-1");
+    expect(env["LLM_REASONING_EFFORT"]).toBeUndefined();
     expect(JSON.stringify(env["LLM_SECRET_ARN"])).toContain("LlmApiKey");
     expect(Object.keys(env).some((k) => /KEY$|TOKEN|PASSWORD/i.test(k))).toBe(false);
     tpl.hasResourceProperties("AWS::Lambda::Function", {
       Timeout: 28,
       Environment: { Variables: Match.objectLike({ AUTOBREW_OPERATION: "assistantChat" }) },
     });
+  });
+
+  it("passes an allowlisted reasoning effort to the assistant only", () => {
+    const app = new App({
+      context: {
+        ...noBundling,
+        llmBaseUrl: "https://llm.example.test/v1",
+        llmModelId: "example-reasoning-1",
+        llmReasoningEffort: "none",
+      },
+    });
+    const env = assistantEnv(Template.fromStack(buildStacks(app).api));
+    expect(env["LLM_REASONING_EFFORT"]).toBe("none");
+  });
+
+  it("rejects a bad reasoning effort, or one without a model, at synth", () => {
+    const bad = (context: Record<string, string>) => () =>
+      buildStacks(new App({ context: { ...noBundling, ...context } }));
+    expect(
+      bad({
+        llmBaseUrl: "https://llm.example.test/v1",
+        llmModelId: "m",
+        llmReasoningEffort: "max",
+      }),
+    ).toThrow(/llmReasoningEffort/);
+    expect(bad({ llmReasoningEffort: "none" })).toThrow(/llmReasoningEffort/);
   });
 
   it("rejects a non-HTTPS base URL or a half-set config at synth", () => {
@@ -259,6 +286,11 @@ describe("WebStack", () => {
     });
     const dist = JSON.stringify(t["web"]?.findResources("AWS::CloudFront::Distribution"));
     expect(dist).toContain('"PathPattern":"/v1/*"');
+    // The public demo has its own behavior (own headers + SPA rewrite to /demo/index.html).
+    expect(dist).toContain('"PathPattern":"/demo/*"');
+    const fns = JSON.stringify(t["web"]?.findResources("AWS::CloudFront::Function"));
+    expect(fns).toContain("/demo/index.html");
+    expect(fns).toContain("location:{value:'/demo/'}");
     expect(dist).not.toContain("allow-all");
     t["web"]?.resourceCountIs("AWS::CloudFront::OriginAccessControl", 1);
     // ADR-0013: default region us-east-2 → no CloudFront-scope WAF. The resulting

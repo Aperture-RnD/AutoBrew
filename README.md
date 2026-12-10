@@ -8,18 +8,35 @@ its outputs are indicator LEDs.
 This is our ECE 513 final project ("Make It Smart: Sense, Connect, Control").
 
 - Web app: https://dk9pw0j8in9b.cloudfront.net
-- Pitch video: (link, to be added)
+- Source code: https://github.com/Aperture-RnD/AutoBrew
+- Pitch video: https://youtu.be/VkSPOg-xUQE
 - Demo video: (link, to be added)
 - Milestone video: (link)
 - Demo login: (a grader account with recent data will be listed here)
 
+## Try it without hardware
+
+The demo at https://dk9pw0j8in9b.cloudfront.net/demo/ runs the whole web app on simulated
+fermenters, so you can test it without our sensor nodes. Open **Testing Tools (Click to
+Open)** at the top, click **Sign in as demo brewer**, then pick a situation such as a
+temperature alert, an unplugged sensor or a gateway outage with offline recovery. Each one
+says what to look for and has Before, During and After buttons. The demo never touches the
+real API or our AWS data. Steps are in section 9 of `docs/final-report.md`.
+
 ## Team
 
-| Name | Parts |
-|---|---|
-| Will Bender | Architecture, AWS, Web Server |
-| Cayden Hearne | Electronics & Mechanical Engineering |
-| Daniel Hoffmeister | Electronics & AWS |
+| Part                  | Will Bender | Cayden Hearne | Daniel Hoffmeister |
+| --------------------- | ----------- | ------------- | ------------------ |
+| Hardware              | 15%         | 15%           | 70%                |
+| Firmware              | 50%         | 0%            | 50%                |
+| AWS and cloud backend | 80%         | 10%           | 10%                |
+| Web page and web app  | 80%         | 10%           | 10%                |
+| Documentation         | 33⅓%        | 33⅓%          | 33⅓%               |
+| Demo videos           | 33⅓%        | 33⅓%          | 33⅓%               |
+
+Will led the system architecture, the AWS backend and the web app. Daniel led the
+hardware and split the firmware with Will. Cayden worked on the electronics and mechanical
+side. All three of us shared the documentation and videos.
 
 ## How it works
 
@@ -44,18 +61,18 @@ as a dashed line in the history chart.
 
 ## Pages
 
-| Page | Address | Sign-in |
-|---|---|---|
-| Home | `/` | no |
-| Team | `/team` | no |
-| References | `/references` | no |
-| Architecture | `/architecture` | no |
-| Sign in, create account | `/login`, `/register` | no |
-| Dashboard | `/dashboard` | yes |
-| Add a node | `/nodes/claim` | yes |
-| Node detail (history, controls, alert rules) | `/nodes/<node ID>` | yes |
-| AI assistant | `/assistant` | yes |
-| Account | `/account` | yes |
+| Page                                         | Address               | Sign-in |
+| -------------------------------------------- | --------------------- | ------- |
+| Home                                         | `/`                   | no      |
+| Team                                         | `/team`               | no      |
+| References                                   | `/references`         | no      |
+| Architecture                                 | `/architecture`       | no      |
+| Sign in, create account                      | `/login`, `/register` | no      |
+| Dashboard                                    | `/dashboard`          | yes     |
+| Add a node                                   | `/nodes/claim`        | yes     |
+| Node detail (history, controls, alert rules) | `/nodes/<node ID>`    | yes     |
+| AI assistant                                 | `/assistant`          | yes     |
+| Account                                      | `/account`            | yes     |
 
 ## AI assistant
 
@@ -66,7 +83,7 @@ from DynamoDB, and puts that data in the prompt. The answer names the node and t
 it used, and if the data can't answer the question it says so. It is read-only: it can't
 change anything, commands still go through the normal controls.
 
-- LLM: (model name, to be added once we pick a provider)
+- LLM: GPT 6 Luna (`gpt-6-luna`) from OpenAI, at its lowest thinking setting
 - Any provider with an OpenAI-compatible API works. The model is set in the CDK config and
   the API key is kept in AWS Secrets Manager.
 - Details and safety checks: `docs/assistant.md`
@@ -81,35 +98,35 @@ For the milestone demo the node read the nRF52840's on-chip temperature sensor
 (`firmware/node-nrf52840/overlay-demo.conf`) because the DS18B20 probe on the breadboard
 had a contact problem. The SHT30 wasn't connected yet, so its readings showed as a sensor
 fault on the dashboard, which is the intended behavior for a missing sensor. The AI
-assistant is built but not turned on in AWS until we choose the LLM.
+assistant is deployed in AWS with GPT 6 Luna.
 
 ## Documentation
 
-| What | Where |
-|---|---|
-| Setting up a computer and day-to-day commands | `docs/quickstart.md` |
-| Final report (implementation, files, results, lessons, challenges, contributions, references) | `docs/final-report.md` |
-| Architecture and data contracts | `docs/architecture.md` |
-| API documentation (OpenAPI 3.1) | `docs/api/openapi.yaml` |
-| AI assistant | `docs/assistant.md` |
-| Deploying to AWS | `docs/deploy.md` |
-| Running everything locally | `docs/local-dev.md` |
-| Security threat model | `docs/security/threat-model.md` |
-| Design decisions | `docs/decisions/` |
-| Node and gateway firmware | `firmware/node-nrf52840/README.md`, `firmware/gateway-esp32s3/README.md` |
+| What                                                                                          | Where                                                                    |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Setting up a computer and day-to-day commands                                                 | `docs/quickstart.md`                                                     |
+| Final report (implementation, files, results, lessons, challenges, contributions, references) | `docs/final-report.md`                                                   |
+| Architecture and data contracts                                                               | `docs/architecture.md`                                                   |
+| API documentation (OpenAPI 3.1)                                                               | `docs/api/openapi.yaml`                                                  |
+| AI assistant                                                                                  | `docs/assistant.md`                                                      |
+| Deploying to AWS                                                                              | `docs/deploy.md`                                                         |
+| Running everything locally                                                                    | `docs/local-dev.md`                                                      |
+| Security threat model                                                                         | `docs/security/threat-model.md`                                          |
+| Design decisions                                                                              | `docs/decisions/`                                                        |
+| Node and gateway firmware                                                                     | `firmware/node-nrf52840/README.md`, `firmware/gateway-esp32s3/README.md` |
 
 ## Repo layout
 
-| Folder | What's in it |
-|---|---|
-| `firmware/node-nrf52840/` | Node firmware (Zephyr / nRF Connect SDK 3.4.2), Pro Micro nRF52840 board |
-| `firmware/gateway-esp32s3/` | Gateway firmware (ESP-IDF 5.5.6), ESP32-S3-DevKitC-1 |
-| `firmware/protocol/` | BLE message format shared by both firmwares |
-| `shared/` | Message and API schemas (zod), used by the cloud, web app and tests |
-| `cloud/` | AWS CDK stacks, Lambda handlers, and a local Docker version of the backend |
-| `web/` | React web app |
-| `tools/` | Device provisioning, simulator, dev certificate tool, secret scanner |
-| `docs/` | Report, architecture, API docs, deploy guide, threat model, decisions |
+| Folder                      | What's in it                                                               |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `firmware/node-nrf52840/`   | Node firmware (Zephyr / nRF Connect SDK 3.4.2), Pro Micro nRF52840 board   |
+| `firmware/gateway-esp32s3/` | Gateway firmware (ESP-IDF 5.5.6), ESP32-S3-DevKitC-1                       |
+| `firmware/protocol/`        | BLE message format shared by both firmwares                                |
+| `shared/`                   | Message and API schemas (zod), used by the cloud, web app and tests        |
+| `cloud/`                    | AWS CDK stacks, Lambda handlers, and a local Docker version of the backend |
+| `web/`                      | React web app                                                              |
+| `tools/`                    | Device provisioning, simulator, dev certificate tool, secret scanner       |
+| `docs/`                     | Report, architecture, API docs, deploy guide, threat model, decisions      |
 
 ## Building and running
 
@@ -138,8 +155,10 @@ this archive.
 
 ## Tools and references
 
-Models used for coding help and web research: Opus 5.5, Astra 6.2, Astra 6, Sol 6.2,
-Sol 6. The full list of libraries
+AI tools: Claude Opus 5.5 with Claude Code for programming help and documentation
+lookups, Gemini Neon for research and for double-checking answers, and ChatGPT Astra 6.2
+for early research and architecture review. The assistant in the app uses GPT 6 Luna.
+More detail is in section 8 of `docs/final-report.md`. The full list of libraries
 and services is on the References page of the web app and in `docs/final-report.md`.
 
 ## License

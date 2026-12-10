@@ -1,6 +1,7 @@
 # Build output and test artifacts
 dist/
 dist-e2e/
+dist-demo/
 test-results/
 playwright-report/
 blob-report/

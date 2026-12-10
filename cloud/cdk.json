@@ -13,7 +13,8 @@
     "@aws-cdk/aws-kms:aliasNameRef": true,
     "@aws-cdk/aws-sns:enforceSSL": true,
     "@aws-cdk/aws-lambda-nodejs:useLatestRuntimeVersion": true,
-    "llmBaseUrl": "",
-    "llmModelId": ""
+    "llmBaseUrl": "https://api.openai.com/v1",
+    "llmModelId": "gpt-6-luna",
+    "llmReasoningEffort": "none"
   }
 }

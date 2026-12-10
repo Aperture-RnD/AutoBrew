@@ -31,7 +31,7 @@ export function Layout() {
       <header className="site-header">
         <div className="site-header__inner">
           <NavLink to="/" className="brand" aria-label="AutoBrew home">
-            <img src="/favicon.svg" alt="" width={28} height={28} />
+            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={28} height={28} />
             <span>AutoBrew</span>
           </NavLink>
           <button

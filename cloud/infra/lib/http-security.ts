@@ -207,6 +207,17 @@ export const CSP_PROFILES = {
     trustedTypes: ["default"],
     upgradeInsecureRequests: false,
   }),
+  /**
+   * Public demo (CloudFront `/demo/*`, simulated data via MSW in the page): production minus
+   * the Cognito origin (the demo signs in with the mock provider only, so it has no reason to
+   * reach any identity provider), plus the `default` Trusted Types policy that admits
+   * exactly the mock worker URL. Everything else is identical to production.
+   */
+  demo: (): CspOptions => ({
+    connectSrc: [],
+    trustedTypes: ["default"],
+    upgradeInsecureRequests: true,
+  }),
 } as const;
 
 /** Header names (lower-case, as Node exposes them) → values, CSP excluded. */

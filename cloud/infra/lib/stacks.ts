@@ -13,6 +13,8 @@ import { WebStack } from "./web-stack.ts";
 
 /** The production web build (`npm run build:web`), relative to this file. */
 const WEB_DIST = fileURLToPath(new URL("../../../web/dist", import.meta.url));
+/** The public demo build (npm run -w web build:demo), published under /demo/. */
+const WEB_DEMO_DIST = fileURLToPath(new URL("../../../web/dist-demo", import.meta.url));
 
 /** Reads an optional string context value. */
 function ctx(app: App, key: string): string | undefined {
@@ -68,7 +70,16 @@ export function buildStacks(app: App) {
     // Publish the SPA only when a production build exists (npm run build:web), so plain
     // synth and the unit tests work without one.
     ...(existsSync(path.join(WEB_DIST, "index.html"))
-      ? { site: { assetsDir: WEB_DIST, userPool: auth.userPool, client: auth.client } }
+      ? {
+          site: {
+            assetsDir: WEB_DIST,
+            userPool: auth.userPool,
+            client: auth.client,
+            ...(existsSync(path.join(WEB_DEMO_DIST, "index.html"))
+              ? { demoAssetsDir: WEB_DEMO_DIST }
+              : {}),
+          },
+        }
       : {}),
     ...(domainName === undefined ? {} : { domainName }),
     ...(certificateArn === undefined ? {} : { certificateArn }),

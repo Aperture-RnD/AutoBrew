@@ -17,6 +17,10 @@
  *  - `vite build --mode e2e` (→ `dist-e2e/`) + `vite preview --mode e2e`: production-like
  *    bundle WITH dev tools under the strict CSP for the simulator Playwright suite
  *    (http://localhost:4173, mock backend only).
+ *  - `vite build --mode demo` (→ `dist-demo/`) + `vite preview --mode demo`: the public demo,
+ *    the e2e-style mock bundle built for the `/demo/` base path (its own config.json: mock
+ *    API under /demo/api/v1, mock sign-in). CloudFront serves it at /demo/ with the demo
+ *    CSP profile; it has no route to the real API or Cognito.
  *  - `vite build --mode local-stack` (→ `dist-local/`) + `vite preview --mode local-stack`: the hardened
  *    bundle over HTTPS on https://localhost:5173 against the local stack, for
  *    `npm run test:e2e:local`.
@@ -43,6 +47,17 @@ const webRoot = path.dirname(fileURLToPath(import.meta.url));
 const MOCK_PUBLIC_DIR = path.join(webRoot, "mock-public");
 const MOCK_PUBLIC_FILES = ["mockServiceWorker.js", "config.json"] as const;
 
+/**
+ * Runtime config of the public demo build (`/demo/` on the live site). The API base is a
+ * path under /demo/ that only the in-page mock worker answers: the demo has no route to the
+ * real API and signs in with the mock provider only (no Cognito).
+ */
+const DEMO_RUNTIME_CONFIG = {
+  apiBaseUrl: "/demo/api/v1",
+  auth: { provider: "mock" },
+  mocks: true,
+};
+
 /** React Refresh's fixed inline preamble (hashed into the dev-server CSP, never 'unsafe-inline'). */
 const REACT_REFRESH_PREAMBLE = (react as unknown as { preambleCode: string }).preambleCode.replace(
   "__BASE__",
@@ -54,9 +69,10 @@ const REACT_REFRESH_PREAMBLE = (react as unknown as { preambleCode: string }).pr
  * the runtime config. In `local` mode `/config.json` is generated from the local stack's
  * non-secret identifiers on every request (dev and preview) and never emitted into a build.
  */
-function devOnlyPublicFiles(local: boolean): Plugin {
+function devOnlyPublicFiles(local: boolean, demo = false): Plugin {
   const read = (name: string): Buffer | string => {
     if (name === "config.json" && local) return JSON.stringify(localRuntimeConfig());
+    if (name === "config.json" && demo) return JSON.stringify(DEMO_RUNTIME_CONFIG);
     const override = process.env.AUTOBREW_WEB_CONFIG;
     if (name === "config.json" && override) return readFileSync(path.resolve(override));
     return readFileSync(path.join(MOCK_PUBLIC_DIR, name));
@@ -113,18 +129,28 @@ function devOnlyPublicFiles(local: boolean): Plugin {
 export default defineConfig(({ command, mode, isPreview }) => {
   const isE2e = mode === "e2e";
   const isLocal = mode === "local-stack";
-  // Dev tools exist only on the dev server, in unit tests, and in the e2e/local builds.
-  const devTools = command === "serve" || isE2e || isLocal;
+  // Public demo: the e2e-style mock build, served under /demo/ next to the real app.
+  const isDemo = mode === "demo";
+  // Dev tools exist only on the dev server, in unit tests, and in the e2e/local/demo builds.
+  const devTools = command === "serve" || isE2e || isLocal || isDemo;
   const isTest = process.env.VITEST !== undefined;
   // HTTPS for every server except the mock e2e preview and unit tests (no server there).
   const needsTls = !isTest && ((command === "serve" && !isPreview) || (isPreview && isLocal));
   const https = needsTls ? devHttpsOptions() : undefined;
 
   return {
+    // The demo lives under /demo/ so it can never share a path (or a service worker scope)
+    // with the real app.
+    base: isDemo ? "/demo/" : "/",
     // Host allow-list first, so a foreign Host never reaches any other middleware.
-    plugins: [hostAllowListPlugin(), react(), devTools ? devOnlyPublicFiles(isLocal) : null],
+    plugins: [
+      hostAllowListPlugin(),
+      react(),
+      devTools ? devOnlyPublicFiles(isLocal, isDemo) : null,
+    ],
     define: {
       __AUTOBREW_DEV_TOOLS__: JSON.stringify(devTools),
+      __AUTOBREW_DEMO__: JSON.stringify(isDemo),
     },
     resolve: {
       // One zod copy (the web's patched version) for the app and the shared schemas.
@@ -159,7 +185,7 @@ export default defineConfig(({ command, mode, isPreview }) => {
           headers: e2eMockHeaders(),
         },
     build: {
-      outDir: isE2e ? "dist-e2e" : isLocal ? "dist-local" : "dist",
+      outDir: isE2e ? "dist-e2e" : isLocal ? "dist-local" : isDemo ? "dist-demo" : "dist",
       emptyOutDir: true,
       sourcemap: isE2e,
       // No inline data: URIs (CSP img-src/font-src 'self') and no injected preload polyfill.

@@ -31,10 +31,11 @@ publish `config.json` next to `index.html`.
 
 ## Builds
 
-| Command                    | Output               | Dev tools                                              |
-| -------------------------- | -------------------- | ------------------------------------------------------ |
-| `npm run build -w web`     | `dist/` (production) | compiled out (`__AUTOBREW_DEV_TOOLS__ = false`)        |
-| `npm run build:e2e -w web` | `dist-e2e/`          | included; served by `preview:e2e` under the strict CSP |
+| Command                     | Output               | Dev tools                                                   |
+| --------------------------- | -------------------- | ----------------------------------------------------------- |
+| `npm run build -w web`      | `dist/` (production) | compiled out (`__AUTOBREW_DEV_TOOLS__ = false`)             |
+| `npm run build:e2e -w web`  | `dist-e2e/`          | included; served by `preview:e2e` under the strict CSP      |
+| `npm run build:demo -w web` | `dist-demo/`         | included; the public demo at `/demo/` (simulated data only) |
 
 The CSP and security headers live in `csp.ts`. The production CloudFront policy should send
 `contentSecurityPolicy({ connectSrc: [<API origin>, "https://cognito-idp.<region>.amazonaws.com"], trustedTypes: [], upgradeInsecureRequests: true })` plus `securityHeaders()`.

@@ -16,8 +16,8 @@ sections the project documentation rubric asks for:
 8. [References](#8-references)
 9. [User manual](#9-user-manual)
 
-Items marked **TO FILL** are things only the team can supply (video links, percentages,
-screenshots, the demo login and the LLM name). We did not guess them.
+Items marked **TO FILL** are things only the team can supply (the demo video link,
+screenshots and the demo login). We did not guess them.
 
 ## 1. What AutoBrew is
 
@@ -285,9 +285,12 @@ in DynamoDB and the chart.
 
 ### 2.14 AI device assistant (extra credit)
 
-- **Model:** **TO FILL** (the LLM has not been chosen yet). The assistant works with any
-  provider that offers an OpenAI-compatible Chat Completions API. The model ID is set with
-  the CDK context value `llmModelId`, and every answer shows the model ID under it.
+- **Model:** GPT 6 Luna (`gpt-6-luna`, at the lowest thinking mode), called through the
+  OpenAI API (`https://api.openai.com/v1`). We chose it to get a cost-effective frontier
+  language model for the answers. Requests go through a standard OpenAI-compatible API
+  gateway, so the assistant works with any provider that offers an OpenAI-compatible Chat
+  Completions API. The model ID is set with the CDK context value `llmModelId`, and every
+  answer shows the model ID under it. The API key is kept in AWS Secrets Manager.
 - **How device data gets to the model:** when a user asks a question, the
   `assistantChat` Lambda first checks the user's token and which nodes they own. It then
   reads from DynamoDB, for the user's own nodes only, each node's latest readings, mode,
@@ -485,14 +488,25 @@ Run on 2026-11-30 on the phase 5A branch:
   the discovery range instead of the characteristic a descriptor belongs to. We fixed it by
   assigning each descriptor to the closest characteristic value handle below it, which is
   how GATT lays them out, and then the node bonded and its readings reached DynamoDB.
-- **The breadboard connections were unreliable.** The press-fit headers on our Pro Micro
-  boards made poor contact, so the RST pin did not work reliably and the DS18B20 probe had a
-  contact problem. We added a "1200 baud touch" that reboots the node into its bootloader
-  from the USB port, and for the milestone we used the chip's own temperature sensor so the
-  demo still read a real sensor.
-- **A board pin broke USB.** Following the nice!nano design, we drove P0.13 high to switch
-  on external power, but on our clone that stopped USB from working. We made that pin
-  opt-in and left it untouched by default.
+- **The nRF boards were hard to reflash.** The nRF boards were extremely difficult to
+  control properly. After flashed once, it was very difficult to flash firmware onto them
+  again because doing so required putting voltage on specific pins of the nRF board.
+- **The breadboard connections were unreliable.** The breadboard connections themselves
+  were very unreliable, constantly losing contact. This was fixed by soldering the contacts
+  onto the nRF, or crimping them if soldering wasn't appropriate.
+- **Food-safe sensors were expensive.** We struggled to find sensors that are food safe for
+  use within the bottle. While viable food sensors were eventually located, we chose to
+  purchase non-food-safe versions due to the cost of the food-safe versions. In a full
+  commercial release, sensors with food-safe housing can be swapped out for the existing
+  non-food-safe ones.
+- **USB connections kept dropping.** There was an initial difficulty in connecting both the
+  nRF and ESP-32 to my machine for testing, causing connections to be randomly lost. This
+  was discovered to be a USB-C cable that is either faulty or had poor fit in either the PC
+  or embedded hardware. Upon discarding the faulty cable and using a new one, this issue
+  vanished.
+- **A board pin broke USB.** Driving P0.13 to high on my nRF modules breaks their USB
+  communication. In the nice!nano design, this is supposed to switch on external power. To
+  work around this issue, we did not utilize the pin in designs and instead left it empty.
 - **Our AWS account only allowed one Region.** The new account was limited to us-east-2,
   but a CloudFront WAF can only be created in us-east-1. We wrote ADR-0013, moved every stack
   to us-east-2, dropped the edge WAF and kept the regional WAF, throttling and Cognito
@@ -512,20 +526,20 @@ Run on 2026-11-30 on the phase 5A branch:
 
 ## 7. Team contributions
 
-Each row is one part of the project and must add up to 100%. **TO FILL by the team**; we
-did not estimate these.
+Each row is one part of the project and adds up to 100%.
 
 | Component | Will Bender | Cayden Hearne | Daniel Hoffmeister | Total |
 |---|---|---|---|---|
-| Hardware | __ % | __ % | __ % | 100% |
-| Firmware | __ % | __ % | __ % | 100% |
-| Cloud backend | __ % | __ % | __ % | 100% |
-| Web application | __ % | __ % | __ % | 100% |
-| Documentation | __ % | __ % | __ % | 100% |
-| Demonstrations (videos) | __ % | __ % | __ % | 100% |
+| Hardware | 15% | 15% | 70% | 100% |
+| Firmware | 50% | 0% | 50% | 100% |
+| AWS and cloud backend | 80% | 10% | 10% | 100% |
+| Web page and web app | 80% | 10% | 10% | 100% |
+| Documentation | 33⅓% | 33⅓% | 33⅓% | 100% |
+| Demonstrations (videos) | 33⅓% | 33⅓% | 33⅓% | 100% |
 
-Roles: Will Bender (architecture, AWS, web server), Cayden Hearne (electronics and
-mechanical engineering), Daniel Hoffmeister (electronics and AWS).
+Roles: Will Bender (system architecture, AWS backend, web app, half of the firmware),
+Cayden Hearne (electronics and mechanical engineering), Daniel Hoffmeister (hardware and
+half of the firmware). The same table is on the web app's Team page.
 
 ## 8. References
 
@@ -571,15 +585,34 @@ OWASP ASVS 4.0, ETSI EN 303 645, WCAG 2.1, CycloneDX (SBOM via `npm sbom`).
 
 ### Tutorials
 
-**TO FILL:** any tutorials the team followed (for example the course's GitHub and Markdown
-guides).
+I did not refer to any external guides or tutorials while working on this project. I had a
+rough architecture in mind when starting that relied on my prior experience in IT, working
+at a company that used AWS to host its infrastructure. I then decided to use CloudFront to
+host the site, enforce HTTPS, provide web-based security features and give reliable
+hosting. I used Cognito to provide robust user authentication with two-factor
+authentication. If I ran into a problem deploying a part of the project, I gave Gemini
+Neon (High) the relevant context along with a description of the problem. I find this
+gives more reliable and accurate answers than blindly following a random person's guide,
+which worked for them but may end up having unforeseen issues.
 
 ### AI tools
 
-We used AI models for coding help and web research: Opus 5.5, Astra 6.2, Astra 6, Sol 6.2
-and Sol 6. AI helped with design
-reviews, code, tests and documentation; each of us reviewed and can explain the code we
-submit.
+- **Embedded chatbot: GPT 6 Luna (lowest thinking mode).** Chosen to supply a
+  cost-effective frontier language model for the assistant's responses. Responses are
+  routed through a standard OpenAI-compatible API gateway.
+- **Claude Opus 5.5 (Medium) with Claude Code:** primary programming assistance and direct
+  queries to documentation. An orchestrator model talks to me, and I align my technical
+  design with it to validate it. The orchestrator was supplied with directories containing
+  the official documentation of each library or service used, and it was required to cite
+  them for changes. Once the design is validated, the orchestrator dispatches design
+  changes and jobs to subagents. The orchestrator was specifically instructed to find and
+  resolve issues with the architecture I came up with from my past in IT (CloudFront to
+  serve the site, Cognito login, and so on).
+- **Gemini Neon (High):** used as a research agent, and to double-check the outputs of a
+  different model when I was confused.
+- **ChatGPT Astra 6.2 (Medium):** used mainly for research and architecture review. I found
+  its outputs too verbose and in need of interpretation to be fully useful, so I dropped
+  this model in favor of Opus 5.5 and Gemini Neon.
 
 ## 9. User manual
 
@@ -614,3 +647,22 @@ submit.
 Open **Assistant** and ask about your fermenters, for example "What is the temperature of
 each fermenter?". It answers from your stored data only and says so when the data can't
 answer the question.
+
+### Try it without hardware (demo)
+
+Open https://dk9pw0j8in9b.cloudfront.net/demo/ (or **Try the demo** on the home page). The
+demo is a separate copy of the web app that runs on simulated fermenters in your browser.
+It never talks to the real API or to our AWS account, and a yellow bar on every page says
+so.
+
+1. Click **Testing Tools (Click to Open)** at the top of the page.
+2. Click **Sign in as demo brewer**. The demo account already has two fermenters.
+3. Pick a situation, for example **Temperature goes out of range** or **Gateway loses
+   internet (offline recovery)**. The panel says what to look for.
+4. Use **Before**, **During** and **After** to jump through it, or **+5 min**, **+15 min**
+   and **+1 h**.
+5. Under **More tools** you can simulate a server problem to see the error messages, and
+   read the fake email codes if you create a new account.
+
+Use the links in the app to move around: reloading the page starts the simulation over and
+signs you out. Real devices, real data and the real sign-in are only on the main site.

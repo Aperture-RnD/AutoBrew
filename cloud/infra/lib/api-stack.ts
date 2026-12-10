@@ -66,7 +66,12 @@ export interface ApiStackProps extends StackProps {
 export interface LlmConfig {
   baseUrl: string;
   modelId: string;
+  /** Optional `llmReasoningEffort`: set only for reasoning models (e.g. "none"). */
+  reasoningEffort: string;
 }
+
+/** Allowed `llmReasoningEffort` values (mirrors REASONING_EFFORTS in the LLM adapter). */
+const REASONING_EFFORTS = ["none", "minimal", "low", "medium", "high"];
 
 /** Reads and sanity-checks the LLM context values (HTTPS base URL, plain model ID). */
 export function llmConfigFromContext(scope: Construct): LlmConfig {
@@ -85,7 +90,14 @@ export function llmConfigFromContext(scope: Construct): LlmConfig {
   if (modelId !== "" && !/^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$/.test(modelId)) {
     throw new Error("llmModelId has an invalid format");
   }
-  return { baseUrl, modelId };
+  const reasoningEffort = get("llmReasoningEffort");
+  if (reasoningEffort !== "" && baseUrl === "") {
+    throw new Error("llmReasoningEffort needs llmBaseUrl and llmModelId");
+  }
+  if (reasoningEffort !== "" && !REASONING_EFFORTS.includes(reasoningEffort)) {
+    throw new Error(`llmReasoningEffort must be one of: ${REASONING_EFFORTS.join(", ")}`);
+  }
+  return { baseUrl, modelId, reasoningEffort };
 }
 
 /** Scope every Cognito access token from SRP sign-in carries (handler checks it too). */
@@ -254,6 +266,9 @@ export class ApiStack extends Stack {
             ? {
                 LLM_BASE_URL: llm.baseUrl,
                 LLM_MODEL_ID: llm.modelId,
+                ...(llm.reasoningEffort === ""
+                  ? {}
+                  : { LLM_REASONING_EFFORT: llm.reasoningEffort }),
                 LLM_SECRET_ARN: props.llmSecret.secretArn,
               }
             : {}),

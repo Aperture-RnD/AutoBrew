@@ -216,6 +216,15 @@ provisioning so link encryption can be forced again.
 | T/I | The site uses CloudFront's default `*.cloudfront.net` certificate. With the default certificate CloudFront does not apply our `TLSv1.2_2021` viewer policy, so viewers can still negotiate TLS 1.1 (and 1.0 on older clients) | Every response sends HSTS; current browsers refuse TLS 1.0 and 1.1 on their own; the API behind it (execute-api) refuses TLS below 1.2 (`SecurityPolicy_TLS13_1_2_2021_06`) | Accepted. Fix: custom domain with an ACM certificate and `TLSv1.2_2021` (planned in ADR-0013) |
 | S | Requests to execute-api with a Host header that doesn't match the TLS SNI (domain fronting style) | Endpoint access mode stays **BASIC**. STRICT would add SNI host matching, but the API Gateway security policy page does not say whether CloudFront origin requests to a Regional API pass it. Our `RestApiOrigin` sends SNI and Host equal to the execute-api domain, which should pass, but a wrong guess makes the API unreachable for about 15 minutes per change. Every request still needs a valid Cognito token and passes the regional WAF | Open. Next step: deploy STRICT on a separate test stage, check `/v1/health` and a signed-in call through CloudFront, then switch (`cloud/infra/lib/http-security.ts`) |
 
+### Public demo at /demo/ (ADR-0014)
+
+| STRIDE | Threat | Mitigation now | Status |
+|---|---|---|---|
+| S/E | The demo's one-click sign-in is mistaken for, or used as, a way into the real app | Separate bundle under `/demo/`; the production bundle has no mock sign-in and its `config.json` only accepts Cognito; demo sessions live in the demo page's memory and mean nothing to the API | Done |
+| I/T | The demo's mock service worker intercepts requests of the real app | The worker is served from `/demo/`, so its scope is `/demo/`; the real app never registers a worker | Done |
+| I | Demo code reaches the real API or Cognito | Demo `config.json` uses `/demo/api/v1` (mock only); the `/demo/*` CSP has `connect-src 'self'` with no Cognito origin (checked by `http-security.test.ts`) | Done |
+| R | A grader or customer mistakes simulated readings for real ones | "Demo mode: simulated data" banner on every demo page; README and report say what the demo is | Done |
+
 ### Supply chain
 
 | Threat | Mitigation now | Status |
