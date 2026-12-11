@@ -144,14 +144,16 @@ function isHidden(o: OwnershipItem, ch: number): boolean {
  * left out, so the model never reports a sensor that isn't fitted as faulty.
  */
 function channelsOf(o: OwnershipItem, chans: readonly Channel[]): ChannelContext[] {
-  return chans.filter((c) => !isHidden(o, c.ch)).map((c) => ({
-    ch: c.ch,
-    label: channelLabel(o, c.ch),
-    kind: c.kind,
-    unit: c.unit,
-    value: c.value === null ? null : roundForKind(c.kind, c.value),
-    status: c.status,
-  }));
+  return chans
+    .filter((c) => !isHidden(o, c.ch))
+    .map((c) => ({
+      ch: c.ch,
+      label: channelLabel(o, c.ch),
+      kind: c.kind,
+      unit: c.unit,
+      value: c.value === null ? null : roundForKind(c.kind, c.value),
+      status: c.status,
+    }));
 }
 
 /**
