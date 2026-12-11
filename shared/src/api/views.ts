@@ -65,6 +65,7 @@ export function nodeSummaryFromItems(
       latest?.controlTsMs !== undefined && latest.mode && latest.outputs && latest.faults
         ? { ts: epochMsToIso(latest.controlTsMs), mode: latest.mode, outputs: latest.outputs, faults: latest.faults }
         : null,
+    hiddenChannels: owner.settings.hiddenChannels ?? [],
   };
 }
 

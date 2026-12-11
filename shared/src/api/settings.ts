@@ -15,6 +15,18 @@ export const LABEL_MAX = 32;
 export const ChannelLabel = z.strictObject({ ch: ChannelIndex, label: label(LABEL_MAX) });
 export const OutputLabel = z.strictObject({ id: OutputIndex, label: label(LABEL_MAX) });
 
+/**
+ * Channels the owner has hidden because no sensor is fitted there on this node (e.g. a node
+ * with only an SHT30 hides the brew probe channel). Display only: hidden channels are left
+ * out of the dashboard, charts, alerts and the assistant's data, so a sensor that will
+ * never exist doesn't show a permanent "No reading" fault. The node itself is unchanged; its
+ * alert rule for that channel is switched off separately (a device command).
+ */
+export const HiddenChannels = z
+  .array(ChannelIndex)
+  .max(MAX_CHANNELS)
+  .refine((a) => new Set(a).size === a.length, 'duplicate hidden channel');
+
 /** Full settings document. */
 export const NodeSettings = z.strictObject({
   displayName: label(DISPLAY_NAME_MAX),
@@ -26,6 +38,8 @@ export const NodeSettings = z.strictObject({
     .array(OutputLabel)
     .max(MAX_OUTPUTS)
     .refine((a) => new Set(a.map((x) => x.id)).size === a.length, 'duplicate output label'),
+  /** Optional so settings saved before this field existed stay valid (absent = none hidden). */
+  hiddenChannels: HiddenChannels.optional(),
 });
 export type NodeSettings = z.infer<typeof NodeSettings>;
 

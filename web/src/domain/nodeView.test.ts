@@ -1,7 +1,14 @@
 import type { Channel, Rule } from "@autobrew/shared";
 import { describe, expect, it } from "vitest";
 import { safeNextPath } from "../auth/RequireAuth";
-import { channelName, deriveAlerts, describeRule, isRuleBreached, labelExample } from "./nodeView";
+import {
+  channelName,
+  deriveAlerts,
+  describeRule,
+  isRuleBreached,
+  labelExample,
+  visibleChannels,
+} from "./nodeView";
 
 const band: Rule = {
   output: 0,
@@ -68,6 +75,40 @@ describe("deriveAlerts", () => {
       format: fmt,
     });
     expect(alerts.map((a) => a.id)).toEqual(["mode-manual", "rules-disabled"]);
+  });
+});
+
+describe("hidden channels (no sensor fitted)", () => {
+  it("drops hidden channels from the visible list", () => {
+    const chs = [temp(null), { ...temp(19), ch: 1 }];
+    expect(visibleChannels(chs, [0]).map((c) => c.ch)).toEqual([1]);
+    expect(visibleChannels(chs, undefined)).toHaveLength(2);
+  });
+
+  it("raises no fault, sensor_fault or disabled-rule alert for a hidden channel", () => {
+    const alerts = deriveAlerts({
+      channels: [temp(null)],
+      faults: ["sensor_fault"],
+      rules: [{ ...band, enabled: false }],
+      mode: "auto",
+      settings: null,
+      format: fmt,
+      hiddenChannels: [0],
+    });
+    expect(alerts).toEqual([]);
+  });
+
+  it("still reports faults on channels that are not hidden", () => {
+    const alerts = deriveAlerts({
+      channels: [temp(null), { ...temp(null), ch: 1 }],
+      faults: ["sensor_fault"],
+      rules: null,
+      mode: "auto",
+      settings: null,
+      format: fmt,
+      hiddenChannels: [0],
+    });
+    expect(alerts.map((a) => a.id)).toEqual(["ch-1-fault"]);
   });
 });
 

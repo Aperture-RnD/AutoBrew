@@ -1188,3 +1188,8 @@ textarea[aria-invalid="true"] {
     padding: var(--space-2);
   }
 }
+
+/* A label field with its "no sensor fitted" checkbox right below it. */
+.stack--tight {
+  gap: var(--space-1);
+}

@@ -33,7 +33,13 @@ import {
   PageTitle,
 } from "../components/ui";
 import { formatDateTime, formatReading } from "../domain/format";
-import { channelName, deriveAlerts, labelExample, outputName } from "../domain/nodeView";
+import {
+  channelName,
+  deriveAlerts,
+  labelExample,
+  outputName,
+  visibleChannels,
+} from "../domain/nodeView";
 import { useTemperatureUnit } from "../lib/prefs";
 
 export function NodeDetailPage() {
@@ -82,6 +88,9 @@ function NodeDetail({ nodeId }: { nodeId: string }) {
   const n: NodeDetailDto = node.data;
   const caps = n.device?.caps ?? null;
   const rules = n.device?.rules ?? null;
+  // Channels the owner marked as "no sensor fitted" are left out of readings, charts, alerts.
+  const hidden = n.settings.hiddenChannels ?? [];
+  const chartCaps = caps ? { ...caps, channels: visibleChannels(caps.channels, hidden) } : null;
   const online = n.connectivity === "online";
   const alerts = deriveAlerts({
     channels: n.latest?.channels ?? null,
@@ -90,6 +99,7 @@ function NodeDetail({ nodeId }: { nodeId: string }) {
     mode: n.control?.mode ?? null,
     settings: n.settings,
     format: (k, v) => formatReading(k, v, unit),
+    hiddenChannels: hidden,
   });
 
   return (
@@ -148,7 +158,7 @@ function NodeDetail({ nodeId }: { nodeId: string }) {
             {n.latest ? (
               <>
                 <ChannelReadings
-                  channels={n.latest.channels}
+                  channels={visibleChannels(n.latest.channels, hidden)}
                   settings={n.settings}
                   lastKnown={!online}
                 />
@@ -164,7 +174,12 @@ function NodeDetail({ nodeId }: { nodeId: string }) {
               </>
             ) : null}
           </section>
-          <HistoryPanel nodeId={nodeId} caps={caps} rules={rules ?? []} settings={n.settings} />
+          <HistoryPanel
+            nodeId={nodeId}
+            caps={chartCaps}
+            rules={rules ?? []}
+            settings={n.settings}
+          />
         </div>
         <div className="stack">
           <ControlPanel
@@ -274,6 +289,9 @@ function SettingsPanel({ detail }: { detail: NodeDetailDto }) {
   const [outLabels, setOutLabels] = useState<Record<number, string>>(() =>
     Object.fromEntries(detail.settings.outputLabels.map((l) => [l.id, l.label])),
   );
+  const [hiddenCh, setHiddenCh] = useState<ReadonlySet<number>>(
+    () => new Set(detail.settings.hiddenChannels ?? []),
+  );
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
@@ -302,6 +320,7 @@ function SettingsPanel({ detail }: { detail: NodeDetailDto }) {
         displayName,
         channelLabels: clean(chLabels).map((x) => ({ ch: x.key, label: x.label })),
         outputLabels: clean(outLabels).map((x) => ({ id: x.key, label: x.label })),
+        hiddenChannels: [...hiddenCh].sort((a, b) => a - b),
       },
       {
         onSuccess: () => {
@@ -325,17 +344,39 @@ function SettingsPanel({ detail }: { detail: NodeDetailDto }) {
           error={error}
         />
         {caps?.channels.map((c, _i, all) => (
-          <Field
-            key={`c${c.ch}`}
-            label={`Label for ${channelName(null, c.ch, c.kind, all)} (channel ${c.ch + 1})`}
-            hint={`Optional, e.g. “${labelExample(c.ch, c.kind, all)}”.`}
-            maxLength={32}
-            value={chLabels[c.ch] ?? ""}
-            onChange={(e) => {
-              setChLabels({ ...chLabels, [c.ch]: e.target.value });
-            }}
-          />
+          <div key={`c${c.ch}`} className="stack stack--tight">
+            <Field
+              label={`Label for ${channelName(null, c.ch, c.kind, all)} (channel ${c.ch + 1})`}
+              hint={`Optional, e.g. “${labelExample(c.ch, c.kind, all)}”.`}
+              maxLength={32}
+              value={chLabels[c.ch] ?? ""}
+              onChange={(e) => {
+                setChLabels({ ...chLabels, [c.ch]: e.target.value });
+              }}
+            />
+            {/* Display only: hides the channel's reading, chart and "No reading" alert. */}
+            <label className="row small">
+              <input
+                type="checkbox"
+                checked={hiddenCh.has(c.ch)}
+                onChange={(e) => {
+                  const next = new Set(hiddenCh);
+                  if (e.target.checked) next.add(c.ch);
+                  else next.delete(c.ch);
+                  setHiddenCh(next);
+                }}
+              />
+              No sensor fitted here: hide {channelName(null, c.ch, c.kind, all)}
+            </label>
+          </div>
         ))}
+        {hiddenCh.size > 0 ? (
+          <p className="callout callout--info small">
+            Hidden readings show no value, chart or &ldquo;No reading&rdquo; alert. The node still
+            turns on an indicator for a missing sensor if an alert rule uses it: switch that rule
+            off under Alert rules.
+          </p>
+        ) : null}
         {caps?.outputs.map((o) => (
           <Field
             key={`o${o.id}`}
@@ -356,7 +397,7 @@ function SettingsPanel({ detail }: { detail: NodeDetailDto }) {
         ) : null}
         <div>
           <button type="submit" className="button" disabled={update.isPending}>
-            {update.isPending ? "Saving…" : "Save names"}
+            {update.isPending ? "Saving…" : "Save names and settings"}
           </button>
         </div>
       </form>

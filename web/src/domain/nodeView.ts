@@ -139,6 +139,18 @@ export interface NodeAlert {
 }
 
 /**
+ * Drops channels the owner hid in Names and labels (no sensor fitted there on this node), so
+ * they show no reading, chart or "No reading" alert. The node still reports them.
+ */
+export function visibleChannels<T extends { ch: number }>(
+  channels: readonly T[],
+  hidden: readonly number[] | undefined,
+): T[] {
+  const h = new Set(hidden ?? []);
+  return channels.filter((c) => !h.has(c.ch));
+}
+
+/**
  * Alerts derived from device-reported data: faulted channels, readings outside the
  * brewer's alert band (when rules are known), device fault flags, and, because they can
  * silently suppress alerts (threat model: alert suppression), manual mode and disabled
@@ -151,9 +163,13 @@ export function deriveAlerts(input: {
   mode: Mode | null;
   settings: Pick<NodeSettingsDto, "channelLabels"> | null;
   format: (kind: ChannelKind, value: number) => string;
+  /** Channels hidden by the owner: no alerts for them, nor for rules on them. */
+  hiddenChannels?: readonly number[];
 }): NodeAlert[] {
   const alerts: NodeAlert[] = [];
-  for (const c of input.channels ?? []) {
+  const hidden = new Set(input.hiddenChannels ?? []);
+  const anyChannelFault = (input.channels ?? []).some((c) => c.status === "fault");
+  for (const c of visibleChannels(input.channels ?? [], input.hiddenChannels)) {
     if (c.status === "fault") {
       alerts.push({
         id: `ch-${c.ch}-fault`,
@@ -163,7 +179,7 @@ export function deriveAlerts(input: {
     }
   }
   for (const rule of input.rules ?? []) {
-    if (!rule.enabled) continue;
+    if (!rule.enabled || hidden.has(rule.ch)) continue;
     const c = input.channels?.find((x) => x.ch === rule.ch);
     if (c?.status !== "ok" || c.value === null || !isRuleBreached(rule, c.value)) continue;
     const high = rule.high !== null && c.value > rule.high;
@@ -182,7 +198,8 @@ export function deriveAlerts(input: {
         "Manual mode: indicators are NOT following your alert rules. Switch back to automatic to get alerts.",
     });
   }
-  const disabled = (input.rules ?? []).filter((r) => !r.enabled).length;
+  // A rule switched off because its sensor isn't fitted (hidden channel) is expected.
+  const disabled = (input.rules ?? []).filter((r) => !r.enabled && !hidden.has(r.ch)).length;
   if (disabled > 0) {
     alerts.push({
       id: "rules-disabled",
@@ -191,8 +208,9 @@ export function deriveAlerts(input: {
     });
   }
   for (const f of input.faults ?? []) {
-    // A channel fault is already reported per channel above.
-    if (f === "sensor_fault" && alerts.some((a) => a.id.endsWith("-fault"))) continue;
+    // A channel fault is already reported per channel above, or belongs to a hidden channel
+    // (no sensor fitted), so the node's general sensor_fault flag adds nothing.
+    if (f === "sensor_fault" && anyChannelFault) continue;
     alerts.push({
       id: `fault-${f}`,
       severity: f === "low_battery" || f === "watchdog_reset" ? "info" : "warning",

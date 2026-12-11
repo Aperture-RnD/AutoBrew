@@ -196,4 +196,13 @@ describe("summarizeHistory", () => {
   it("returns null with no readings", () => {
     expect(summarizeHistory(owner, [], false, now, 30)).toBeNull();
   });
+
+  it("leaves channels the owner hid (no sensor fitted) out of the history", () => {
+    const hiddenOwner: OwnershipItem = {
+      ...owner,
+      settings: { ...owner.settings, hiddenChannels: [0] },
+    };
+    const h = summarizeHistory(hiddenOwner, [item(10, 19), item(5, null)], false, now, 30);
+    expect(h?.channels).toEqual([]);
+  });
 });

@@ -45,6 +45,16 @@ describe('API DTOs', () => {
     expect(NodeSettingsPatch.safeParse({ displayName: 'Lager' }).success).toBe(true);
   });
 
+  it('accepts hidden channels, keeps older settings without them valid, rejects bad lists', () => {
+    const s = { displayName: 'Ale', channelLabels: [], outputLabels: [] };
+    expect(NodeSettings.safeParse(s).success).toBe(true); // saved before the field existed
+    expect(NodeSettings.safeParse({ ...s, hiddenChannels: [0] }).success).toBe(true);
+    expect(NodeSettings.safeParse({ ...s, hiddenChannels: [0, 0] }).success).toBe(false);
+    expect(NodeSettings.safeParse({ ...s, hiddenChannels: [8] }).success).toBe(false);
+    expect(NodeSettingsPatch.safeParse({ hiddenChannels: [] }).success).toBe(true);
+    expect(NodeSettingsPatch.safeParse({ hiddenChannels: [1], extra: true }).success).toBe(false);
+  });
+
   it('builds uniform errors', () => {
     const e = apiError('not_found', 'Node not found.', 'req-1');
     expect(ApiError.safeParse(e).success).toBe(true);

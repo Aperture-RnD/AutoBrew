@@ -134,9 +134,17 @@ function outputLabel(o: OwnershipItem, id: number): string | null {
   return o.settings.outputLabels.find((l) => l.id === id)?.label ?? null;
 }
 
-/** Maps stored channels to the model's view (adds the owner's labels). */
+/** True if the owner hid this channel (no sensor fitted on this node, Names and labels). */
+function isHidden(o: OwnershipItem, ch: number): boolean {
+  return o.settings.hiddenChannels?.includes(ch) ?? false;
+}
+
+/**
+ * Maps stored channels to the model's view (adds the owner's labels). Hidden channels are
+ * left out, so the model never reports a sensor that isn't fitted as faulty.
+ */
 function channelsOf(o: OwnershipItem, chans: readonly Channel[]): ChannelContext[] {
-  return chans.map((c) => ({
+  return chans.filter((c) => !isHidden(o, c.ch)).map((c) => ({
     ch: c.ch,
     label: channelLabel(o, c.ch),
     kind: c.kind,
@@ -200,6 +208,7 @@ export function summarizeHistory(
     const t = Date.parse(it.ts);
     const b = Math.min(HOURLY_BUCKETS - 1, Math.max(0, Math.floor((t - fromMs) / hourMs)));
     for (const c of it.channels) {
+      if (isHidden(o, c.ch)) continue; // no sensor fitted: not part of the history summary
       let a = acc.get(c.ch);
       if (a === undefined) {
         a = { kind: c.kind, unit: c.unit, ok: [], faults: 0, first: null };

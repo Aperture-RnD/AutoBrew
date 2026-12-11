@@ -240,3 +240,24 @@ test.describe("device-honesty scenarios", () => {
     await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   });
 });
+
+test("hiding a channel with no sensor fitted removes its reading and No reading alert", async ({
+  page,
+}) => {
+  // Node A's temperature probe is unplugged 30-50 min into this scenario.
+  await signInDemo(page, { scenario: "sensor-disconnect-reconnect", at: "40m" });
+  await expect(card(page, NODE_A).getByText(/sensor fault/)).toBeVisible();
+  await card(page, NODE_A)
+    .getByRole("link", { name: /View details/ })
+    .click();
+  await expect(page.getByText(/No reading from Temperature/)).toBeVisible();
+
+  await page.getByRole("checkbox", { name: /No sensor fitted here: hide Temperature/ }).check();
+  await page.getByRole("button", { name: "Save names and settings" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await expect(page.getByText(/No reading from Temperature/)).toHaveCount(0);
+
+  // Back to the dashboard (the in-page link works at every width; the nav is a menu on phones).
+  await page.getByRole("link", { name: /All nodes/ }).click();
+  await expect(card(page, NODE_A).getByText(/sensor fault/)).toHaveCount(0);
+});

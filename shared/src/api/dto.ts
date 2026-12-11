@@ -25,7 +25,7 @@ import {
   RuleList,
 } from '../device/model.js';
 import { HistorySource } from '../storage.js';
-import { DISPLAY_NAME_MAX, NodeSettings } from './settings.js';
+import { DISPLAY_NAME_MAX, HiddenChannels, NodeSettings } from './settings.js';
 
 /** Max nodes a single account may claim (bounds list responses and batch reads). */
 export const MAX_NODES_PER_USER = 50;
@@ -77,6 +77,8 @@ export const NodeSummary = z.strictObject({
   lastSeenAt: IsoTimestamp.nullable(),
   latest: LatestReading.nullable(),
   control: ControlSnapshot.nullable(),
+  /** Owner-hidden channels (settings.hiddenChannels); optional for older API responses. */
+  hiddenChannels: HiddenChannels.optional(),
 });
 export type NodeSummary = z.infer<typeof NodeSummary>;
 

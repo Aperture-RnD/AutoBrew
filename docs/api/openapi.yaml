@@ -875,6 +875,13 @@ components:
               - id
               - label
             additionalProperties: false
+        hiddenChannels:
+          maxItems: 8
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 7
       required:
         - displayName
         - channelLabels
@@ -932,6 +939,13 @@ components:
               - id
               - label
             additionalProperties: false
+        hiddenChannels:
+          maxItems: 8
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 7
       additionalProperties: false
     NodeList:
       type: object
@@ -1037,6 +1051,13 @@ components:
                       - faults
                     additionalProperties: false
                   - type: "null"
+              hiddenChannels:
+                maxItems: 8
+                type: array
+                items:
+                  type: integer
+                  minimum: 0
+                  maximum: 7
             required:
               - nodeId
               - displayName
@@ -1167,6 +1188,13 @@ components:
                 - faults
               additionalProperties: false
             - type: "null"
+        hiddenChannels:
+          maxItems: 8
+          type: array
+          items:
+            type: integer
+            minimum: 0
+            maximum: 7
         claimedAt:
           type: string
           format: date-time

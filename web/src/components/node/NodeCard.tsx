@@ -5,7 +5,7 @@
 import { Link } from "react-router";
 import type { NodeSummaryDto } from "../../api/endpoints";
 import { formatReading } from "../../domain/format";
-import { deriveAlerts } from "../../domain/nodeView";
+import { deriveAlerts, visibleChannels } from "../../domain/nodeView";
 import { useTemperatureUnit } from "../../lib/prefs";
 import { ConnectivityBadge, LastSeen } from "../ui";
 import { AlertList } from "./Alerts";
@@ -22,6 +22,7 @@ export function NodeCard({ node }: { node: NodeSummaryDto }) {
     mode: node.control?.mode ?? null,
     settings: null,
     format: (k, v) => formatReading(k, v, unit),
+    hiddenChannels: node.hiddenChannels ?? [],
   });
   const headingId = `node-${node.nodeId}-title`;
 
@@ -44,7 +45,11 @@ export function NodeCard({ node }: { node: NodeSummaryDto }) {
       ) : null}
 
       {node.latest ? (
-        <ChannelReadings channels={node.latest.channels} settings={null} lastKnown={notLive} />
+        <ChannelReadings
+          channels={visibleChannels(node.latest.channels, node.hiddenChannels)}
+          settings={null}
+          lastKnown={notLive}
+        />
       ) : (
         <p className="muted">No readings received yet.</p>
       )}
