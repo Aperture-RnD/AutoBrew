@@ -112,11 +112,11 @@ static void default_cfg(struct ab_ctrl_cfg *d)
 {
 	memset(d, 0, sizeof(*d));
 	d->report_interval_s = CONFIG_AUTOBREW_DEFAULT_REPORT_INTERVAL_S;
-	/* Indicator 0 (on-board LED): brew temperature outside the style band. */
+	/* Indicator 0 (red LED): brew temperature outside the style band. */
 	d->rules[0] = (struct ab_rule){ 0u, 0u, AB_TRIGGER_OUTSIDE, 1u, CONFIG_AUTOBREW_DEFAULT_BREW_LOW_E4,
 					CONFIG_AUTOBREW_DEFAULT_BREW_HIGH_E4, CONFIG_AUTOBREW_DEFAULT_BREW_HYST_E4 };
 	d->rule_mask = 0x01u;
-	/* Indicator 1 (external LED, if fitted): ambient temperature too warm. */
+	/* Indicator 1 (blue LED, if fitted): ambient temperature too warm. */
 	if (caps.n_outputs > 1u) {
 		d->rules[1] = (struct ab_rule){ 1u, 1u, AB_TRIGGER_ABOVE, 1u, 0, CONFIG_AUTOBREW_DEFAULT_AMBIENT_HIGH_E4,
 						CONFIG_AUTOBREW_DEFAULT_BREW_HYST_E4 };

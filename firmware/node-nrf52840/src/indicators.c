@@ -4,8 +4,8 @@
  *
  * Outputs come from devicetree aliases `ab-ind0`..`ab-ind3` (gpio-leds nodes), so the pin
  * of each indicator is a board overlay choice. Output id i = alias ab-ind<i>; ids are
- * dense (ab-ind1 requires ab-ind0, ...). On the Pro Micro nRF52840, ab-ind0 is the on-board
- * LED (P0.15) and ab-ind1 an optional external LED.
+ * dense (ab-ind1 requires ab-ind0, ...). On our Pro Micro nRF52840 breadboard, ab-ind0 is
+ * the red LED (P0.02) and ab-ind1 the blue LED (P1.15); see the board overlay.
  *
  * The control engine (ab_ctrl) is the only caller of indicators_drive(); this module only
  * applies what it is told and reports GPIO errors so they become `output_fault`.

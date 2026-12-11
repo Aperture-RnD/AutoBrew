@@ -354,6 +354,26 @@ export const REFERENCES: readonly ReferenceGroup[] = [
         use: "Host tests of the gateway's C code.",
       },
       {
+        name: "Adafruit nRF52 Arduino core",
+        url: "https://github.com/adafruit/Adafruit_nRF52_Arduino",
+        use: "Board package for the breadboard bring-up sketch that verified the wiring.",
+      },
+      {
+        name: "DallasTemperature (Arduino)",
+        url: "https://github.com/milesburton/Arduino-Temperature-Control-Library",
+        use: "DS18B20 readings in the bring-up sketch.",
+      },
+      {
+        name: "OneWire (Arduino)",
+        url: "https://github.com/PaulStoffregen/OneWire",
+        use: "1-Wire bus for the DS18B20 in the bring-up sketch.",
+      },
+      {
+        name: "Adafruit SHT31 library (Arduino)",
+        url: "https://github.com/adafruit/Adafruit_SHT31",
+        use: "SHT30 readings in the bring-up sketch.",
+      },
+      {
         name: "DS18B20 datasheet",
         url: "https://www.analog.com/media/en/technical-documentation/data-sheets/DS18B20.pdf",
         use: "Probe wiring, 1-Wire timing and the temperature conversion.",

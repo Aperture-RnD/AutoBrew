@@ -3,36 +3,44 @@
  * target promicro_nrf52840/nrf52840/uf2 (Adafruit UF2 bootloader + S140 v6 layout; the
  * application is linked at the board's code_partition, 0x26000).
  *
- * Wiring (Pro Micro pin names; see README "Wiring"):
- *   P0.15  on-board LED          indicator 0 (alias ab-ind0)
- *   P0.24  "D5"/"024" ext. LED   indicator 1 (alias ab-ind1), via 330 ohm to GND
- *   P0.22  "D4"/"022" 1-Wire     DS18B20 DQ, 4.7 kohm pull-up to 3.3 V (VCC pin)
- *   P1.00  "D6"/"100" I2C SDA    SHT30 SDA (board default i2c0 pins)
- *   P0.11  "D7"/"011" I2C SCL    SHT30 SCL
+ * Wiring = the team's breadboard (Daniel Hoffmeister's bring-up sketch,
+ * firmware/node-nrf52840/bringup/breadboard_test/breadboard_test.ino, verified both sensors):
+ *   P0.24  1-Wire        DS18B20 DQ (brew probe), 4.7 kohm pull-up to 3.3 V (VCC pin)
+ *   P0.06  I2C SDA       SHT30 SDA (white wire)
+ *   P0.08  I2C SCL       SHT30 SCL (yellow wire)
+ *   P0.02  red LED       indicator 0 (alias ab-ind0): brew temperature alert (DS18B20)
+ *   P1.15  blue LED      indicator 1 (alias ab-ind1): room temperature alert (SHT30)
+ * The on-board LED (P0.15) is not used as an indicator. P0.13 (external power switch on
+ * the nice!nano) is never driven: on our clones it breaks USB (Readme, challenges).
+ * Moving any sensor or LED is an overlay-only change; no C code names a pin.
  */
 
 / {
 	leds {
-		ext_led: led_1 {
-			gpios = <&gpio0 24 GPIO_ACTIVE_HIGH>;
-			label = "AutoBrew external indicator LED";
+		red_led: led_red {
+			gpios = <&gpio0 2 GPIO_ACTIVE_HIGH>;
+			label = "AutoBrew red indicator LED (brew temperature)";
+		};
+		blue_led: led_blue {
+			gpios = <&gpio1 15 GPIO_ACTIVE_HIGH>;
+			label = "AutoBrew blue indicator LED (room temperature)";
 		};
 	};
 
-	/* P0.15 is driven as a GPIO indicator: keep the PWM LED driver off that pin. */
+	/* The board's PWM LED driver would claim P0.15; it is not used. */
 	pwmleds {
 		status = "disabled";
 	};
 
 	aliases {
-		ab-ind0 = &led0;
-		ab-ind1 = &ext_led;
+		ab-ind0 = &red_led;
+		ab-ind1 = &blue_led;
 	};
 
 	/* Bit-banged 1-Wire bus for the DS18B20 brew probe. */
 	w1_0: w1 {
 		compatible = "zephyr,w1-gpio";
-		gpios = <&gpio0 22 (GPIO_OPEN_DRAIN | GPIO_PULL_UP)>;
+		gpios = <&gpio0 24 (GPIO_OPEN_DRAIN | GPIO_PULL_UP)>;
 		status = "okay";
 
 		brew_probe: ds18b20 {
@@ -44,12 +52,33 @@
 	};
 };
 
+/* SHT30 on P0.06 (SDA) / P0.08 (SCL) instead of the board's default i2c0 pins. */
+&pinctrl {
+	ab_i2c0_default: ab_i2c0_default {
+		group1 {
+			psels = <NRF_PSEL(TWIM_SDA, 0, 6)>,
+				<NRF_PSEL(TWIM_SCL, 0, 8)>;
+		};
+	};
+
+	ab_i2c0_sleep: ab_i2c0_sleep {
+		group1 {
+			psels = <NRF_PSEL(TWIM_SDA, 0, 6)>,
+				<NRF_PSEL(TWIM_SCL, 0, 8)>;
+			low-power-enable;
+		};
+	};
+};
+
 &pwm0 {
 	status = "disabled";
 };
 
 &i2c0 {
 	clock-frequency = <I2C_BITRATE_STANDARD>;
+	pinctrl-0 = <&ab_i2c0_default>;
+	pinctrl-1 = <&ab_i2c0_sleep>;
+	pinctrl-names = "default", "sleep";
 
 	ambient: sht3xd@44 {
 		compatible = "sensirion,sht3xd";

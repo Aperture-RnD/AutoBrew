@@ -10,17 +10,17 @@ order). Pairing: ADR-0006 rev. 2. Channel model: ADR-0004 / ADR-0007.
 
 ## Layout
 
-| Path | What |
-|---|---|
-| `src/core/` | Pure C11, host-tested: `ab_ctrl` (control engine), `ab_cmd_proc` (command processing), `ab_util` (persist codec, sensor-value conversion, passkey, simulator) |
-| `src/main.c` | Boot sequence, event loop (sampling, rules, commands, link supervision), watchdog |
-| `src/ble.c` | GATT peripheral, pairing window, accept list, security timeout |
-| `src/sensors.c` | Sensor HAL: simulated driver or DS18B20 + SHT30 (Zephyr sensor API) |
-| `src/indicators.c` | Indicator LEDs from devicetree aliases `ab-ind0..3`, identify blink |
-| `src/storage.c` | Settings/NVS: command counters + config record, device passkey |
-| `src/shell_cmds.c` | USB-console provisioning commands (`autobrew label/status/unpair`) |
-| `boards/promicro_nrf52840_nrf52840_uf2.overlay` | Pins: indicators, 1-Wire, I2C sensors, watchdog |
-| `tests/core/` | ztest suite (also run on the host by `tests/host/run.mjs`) |
+| Path                                            | What                                                                                                                                                          |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/core/`                                     | Pure C11, host-tested: `ab_ctrl` (control engine), `ab_cmd_proc` (command processing), `ab_util` (persist codec, sensor-value conversion, passkey, simulator) |
+| `src/main.c`                                    | Boot sequence, event loop (sampling, rules, commands, link supervision), watchdog                                                                             |
+| `src/ble.c`                                     | GATT peripheral, pairing window, accept list, security timeout                                                                                                |
+| `src/sensors.c`                                 | Sensor HAL: simulated driver or DS18B20 + SHT30 (Zephyr sensor API)                                                                                           |
+| `src/indicators.c`                              | Indicator LEDs from devicetree aliases `ab-ind0..3`, identify blink                                                                                           |
+| `src/storage.c`                                 | Settings/NVS: command counters + config record, device passkey                                                                                                |
+| `src/shell_cmds.c`                              | USB-console provisioning commands (`autobrew label/status/unpair`)                                                                                            |
+| `boards/promicro_nrf52840_nrf52840_uf2.overlay` | Pins: indicators, 1-Wire, I2C sensors, watchdog                                                                                                               |
+| `tests/core/`                                   | ztest suite (also run on the host by `tests/host/run.mjs`)                                                                                                    |
 
 ## Hardware
 
@@ -31,13 +31,13 @@ flash layout and emits `zephyr.uf2`). There is no SWD probe; flashing is UF2 dra
 
 ### Channels and indicators
 
-| Id | Kind | Source | Default alert rule |
-|---|---|---|---|
-| ch 0 | temperature (degC) | DS18B20 waterproof probe (brew) | indicator 0 ON while outside 18.0–22.0 degC (hysteresis 0.5) |
-| ch 1 | temperature (degC) | SHT30 (ambient) | indicator 1 ON while above 28.0 degC (hysteresis 0.5) |
-| ch 2 | humidity (%RH) | SHT30 (ambient) | — |
-| out 0 | led | on-board LED P0.15 | |
-| out 1 | led | external LED P0.24 | |
+| Id    | Kind               | Source                          | Default alert rule                                           |
+| ----- | ------------------ | ------------------------------- | ------------------------------------------------------------ |
+| ch 0  | temperature (degC) | DS18B20 waterproof probe (brew) | indicator 0 ON while outside 18.0–22.0 degC (hysteresis 0.5) |
+| ch 1  | temperature (degC) | SHT30 (ambient)                 | indicator 1 ON while above 28.0 degC (hysteresis 0.5)        |
+| ch 2  | humidity (%RH)     | SHT30 (ambient)                 | —                                                            |
+| out 0 | led                | red LED P0.02 (brew alert)      |                                                              |
+| out 1 | led                | blue LED P1.15 (room alert)     |                                                              |
 
 Defaults come from Kconfig (`CONFIG_AUTOBREW_DEFAULT_*`); the cloud replaces them with
 `setRule`. A missing, failed or implausible sensor reports `status: fault` and turns the
@@ -46,25 +46,33 @@ indicator of any rule on that channel **on** (fail-loud). A DS18B20 reading of e
 
 ### Wiring
 
-Pin names as printed on Pro Micro / nice!nano boards (`D4` = `P0.22` etc.).
+Pins of the team breadboard, found by Daniel's bring-up sketch
+(`bringup/breadboard_test/breadboard_test.ino`, Arduino) and set in the board overlay. Board
+pins as printed on Pro Micro / nice!nano boards (`024` = `P0.24`).
 
-| Function | nRF pin | Pro Micro pin | Connect to |
-|---|---|---|---|
-| Indicator 0 | P0.15 | on-board LED | (on board) |
-| Indicator 1 | P0.24 | D5 (`024`) | LED anode → LED cathode → **330 Ω** → GND |
-| 1-Wire DQ | P0.22 | D4 (`022`) | DS18B20 data (yellow), **4.7 kΩ pull-up to 3.3 V** (VCC pin) |
-| DS18B20 power | — | VCC (3.3 V) / GND | DS18B20 red → VCC, black → GND (no parasite power) |
-| I2C SDA | P1.00 | D6 (`100`) | SHT30 SDA |
-| I2C SCL | P0.11 | D7 (`011`) | SHT30 SCL |
-| SHT30 power | — | VCC (3.3 V) / GND | SHT30 VIN/GND; ADDR low → address 0x44 |
+| Function                 | nRF pin | Pro Micro pin     | Connect to                                                   |
+| ------------------------ | ------- | ----------------- | ------------------------------------------------------------ |
+| Indicator 0 (brew alert) | P0.02   | `002`             | red LED anode → LED cathode → series resistor → GND          |
+| Indicator 1 (room alert) | P1.15   | `115`             | blue LED anode → LED cathode → series resistor → GND         |
+| 1-Wire DQ                | P0.24   | `024`             | DS18B20 data (yellow), **4.7 kΩ pull-up to 3.3 V** (VCC pin) |
+| DS18B20 power            | —       | VCC (3.3 V) / GND | DS18B20 red → VCC, black → GND (no parasite power)           |
+| I2C SDA                  | P0.06   | `006`             | SHT30 SDA (white)                                            |
+| I2C SCL                  | P0.08   | `008`             | SHT30 SCL (yellow)                                           |
+| SHT30 power              | —       | VCC (3.3 V) / GND | SHT30 VIN/GND; ADDR low → address 0x44                       |
 
-The SHT30 pins are the board's default `i2c0` pins. Most SHT30 breakouts already have I2C
-pull-ups; if yours has none, add 4.7 kΩ from SDA and SCL to 3.3 V. Never feed 5 V into any
-pin. Use the **VCC (3.3 V)** pin, not RAW/B+.
+The SHT30 is moved off the board's default `i2c0` pins with a pinctrl override in the
+overlay. Most SHT30 breakouts already have I2C pull-ups; if yours has none, add 4.7 kΩ from
+SDA and SCL to 3.3 V. Never feed 5 V into any pin. Use the **VCC (3.3 V)** pin, not RAW/B+.
+The on-board LED (P0.15) is not used as an indicator. Moving any sensor or LED is an
+overlay-only change, no C code names a pin.
 
-**Verify on your clone:** the on-board LED is P0.15 on the nice!nano and the common
-"SuperMini" clones. If yours differs, change `ab-ind0` in the overlay (any `gpio-leds`
-node) — no code change. Moving any sensor or LED is likewise an overlay-only change.
+### Bring-up test (Arduino)
+
+`bringup/breadboard_test/breadboard_test.ino` checks the wiring without the real firmware:
+it prints both sensors once a second over USB serial (115200 baud) and lights each sensor's
+LED while it reads plausibly. Build it with the Adafruit nRF52 board package and the
+OneWire, DallasTemperature and Adafruit SHT31 libraries. Flashing it replaces the AutoBrew
+firmware; flash `zephyr.uf2` again afterwards.
 
 ### Bootloader and application offset
 
@@ -72,10 +80,10 @@ The board ships with the Adafruit nRF52 UF2 bootloader. Check its layout before 
 flash: double-tap RESET (the LED pulses, a USB drive such as `NICENANO` appears) and open
 `INFO_UF2.TXT`:
 
-| `INFO_UF2.TXT` says | Layout | Build target |
-|---|---|---|
-| `SoftDevice: S140 6.1.1` (or another 6.x/7.x S140) | app at **0x26000** | `promicro_nrf52840/nrf52840/uf2` (default; matches) |
-| `SoftDevice: not found` | app at **0x1000** (MBR only) | `promicro_nrf52840/nrf52840` with `-DCONFIG_BUILD_OUTPUT_UF2=y` (links at 0x1000 via `FLASH_LOAD_OFFSET`) |
+| `INFO_UF2.TXT` says                                | Layout                       | Build target                                                                                              |
+| -------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `SoftDevice: S140 6.1.1` (or another 6.x/7.x S140) | app at **0x26000**           | `promicro_nrf52840/nrf52840/uf2` (default; matches)                                                       |
+| `SoftDevice: not found`                            | app at **0x1000** (MBR only) | `promicro_nrf52840/nrf52840` with `-DCONFIG_BUILD_OUTPUT_UF2=y` (links at 0x1000 via `FLASH_LOAD_OFFSET`) |
 
 The UF2 file carries its own target address, so a mismatched layout is not silently
 "fixed" by the bootloader: it overwrites the SoftDevice region or fails to boot. If the
@@ -159,18 +167,18 @@ hardware watchdog, which a software jump into the bootloader would not.
 
 ## Security posture
 
-| Control | Where |
-|---|---|
-| LESC only, MITM, bonding required, 1 bond / 1 connection | `prj.conf` |
-| Level-4 permissions on every characteristic and CCCD; re-checked in callbacks | `src/ble.c` |
-| Pairing only in a 120 s boot window of an unbonded node; 3-failure lockout | `src/ble.c` |
-| Static per-device passkey from the CSPRNG; never logged | `src/storage.c`, `src/core/ab_util.c` |
-| Filter accept list after bonding; no advertising when unbonded and window closed | `src/ble.c` |
-| Unauthenticated connections dropped after 30 s | `src/ble.c` |
-| Exact-length, range, target, replay checks; persist before apply | `src/core/ab_cmd_proc.c`, `../protocol` |
-| Bounded command queue (4); ATT error when full; no heap | `src/main.c` |
-| Hardware watchdog (15 s), fed only by the main loop; fatal error → reset | `src/main.c`, `prj.conf` |
-| Stored config validated (CRC + ranges) before use | `src/core/ab_util.c`, `src/core/ab_ctrl.c` |
+| Control                                                                          | Where                                      |
+| -------------------------------------------------------------------------------- | ------------------------------------------ |
+| LESC only, MITM, bonding required, 1 bond / 1 connection                         | `prj.conf`                                 |
+| Level-4 permissions on every characteristic and CCCD; re-checked in callbacks    | `src/ble.c`                                |
+| Pairing only in a 120 s boot window of an unbonded node; 3-failure lockout       | `src/ble.c`                                |
+| Static per-device passkey from the CSPRNG; never logged                          | `src/storage.c`, `src/core/ab_util.c`      |
+| Filter accept list after bonding; no advertising when unbonded and window closed | `src/ble.c`                                |
+| Unauthenticated connections dropped after 30 s                                   | `src/ble.c`                                |
+| Exact-length, range, target, replay checks; persist before apply                 | `src/core/ab_cmd_proc.c`, `../protocol`    |
+| Bounded command queue (4); ATT error when full; no heap                          | `src/main.c`                               |
+| Hardware watchdog (15 s), fed only by the main loop; fatal error → reset         | `src/main.c`, `prj.conf`                   |
+| Stored config validated (CRC + ranges) before use                                | `src/core/ab_util.c`, `src/core/ab_ctrl.c` |
 
 **Accepted course-release risks** (to fix before commercial launch):
 
