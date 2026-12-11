@@ -1,7 +1,7 @@
 /*
  * router.h - the gateway's command router and BLE-frame <-> MQTT-JSON translator.
  *
- * SECURITY-CRITICAL (graded: "device control and command routing"). The router decides which
+ * SECURITY-CRITICAL (device control and command routing). The router decides which
  * physical BLE link, if any, a cloud command is written to. Its one invariant:
  *
  *     A command whose topic names node X is written ONLY to the BLE link whose

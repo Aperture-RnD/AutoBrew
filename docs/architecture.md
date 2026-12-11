@@ -119,7 +119,7 @@ mismatches.
 The `node/*` segment is scoped under the gateway's own Thing name: a gateway can only
 speak for nodes it relays, and ingest additionally checks the node is **bound** to that
 gateway (§6). The gateway cannot publish `cmd` (only the cloud can). Mosquitto ACLs in the
-local stack mirror this (phase 2C).
+local stack mirror this.
 
 ## 5. IoT Rule → ingest
 
@@ -252,8 +252,8 @@ responder (acks, rejections, silence), and a scenario library of normal fermenta
 fault conditions (sensor disconnect, gateway outage + backfill, spoofed messages, …). It
 emits an ordered stream of `{at, topic, payload}` events that pass the `shared/` schemas
 (or deliberately fail them, labelled with the expected rejection reason). Transports:
-the MQTT sim-gateway in `cloud/local/` (phase 2C) and an API-shaped mock backend for MSW
-in `web/` (phase 2E). See `tools/simulator/README.md`.
+the MQTT sim-gateway in `cloud/local/` and an API-shaped mock backend for MSW
+in `web/`. See `tools/simulator/README.md`.
 
 Isolation guarantees ("a command to one node never changes another"): the API publishes
 only to the path node's topic; the gateway routes only to the bonded connection for that
@@ -274,7 +274,7 @@ only to the path node's topic; the gateway routes only to the bonded connection 
 Demo (513 rubric): disconnect gateway Wi-Fi 5+ minutes → reconnect → backfill items with
 original timestamps appear in DynamoDB and in the node history chart.
 
-### Backend layout (phase 2D, hexagonal)
+### Backend layout (hexagonal)
 
 `cloud/lambdas/core/` holds SDK-free logic: `router.ts` (route match from the shared
 route table → auth → path/query/body validation → ownership check → handler),

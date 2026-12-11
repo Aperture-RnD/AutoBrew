@@ -19,7 +19,7 @@ output must live under secrets/ (git-ignored); the script refuses anything else.
 Local Mosquitto (dev CA from `npm run devca -- --gateway <gw> --lan-ip <ip>`):
   python firmware/gateway-esp32s3/tools/provision_gateway.py --gateway-id gw-51a000000001 \
       --endpoint mqtts://192.168.1.50:8883
-AWS IoT Core (phase 3 Thing cert, Amazon Root CA 1, ATS endpoint in a file):
+AWS IoT Core (Thing cert, Amazon Root CA 1, ATS endpoint in a file):
   python firmware/gateway-esp32s3/tools/provision_gateway.py --gateway-id gw-a1b2c3d4e5f6 \
       --cert secrets/aws/gw-a1b2c3d4e5f6/certificate.pem.crt \
       --key secrets/aws/gw-a1b2c3d4e5f6/private.pem.key \

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: UNLICENSED
 /**
- * Sim-gateway transport seam (phase 2C task 5).
+ * Sim-gateway transport seam.
  *
  * `@autobrew/simulator` is transport-agnostic: it produces an ordered event stream and
  * has a command responder (`sim.deliverCommand`). This module defines the narrow

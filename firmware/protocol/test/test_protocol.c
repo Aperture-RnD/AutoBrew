@@ -4,7 +4,6 @@
  * run on any host C11 compiler:
  *   gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -I firmware/protocol \
  *       firmware/protocol/test/test_protocol.c -o build/test_protocol && build/test_protocol
- * Phase 2F/2G may port these cases to ztest / Unity.
  *
  * The RULE_VECTORS table below is ALSO parsed and executed by shared/test/rules.test.ts
  * against the TypeScript evaluateRule(), so the C and TS rule semantics cannot drift.

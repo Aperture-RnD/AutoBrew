@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: UNLICENSED
 /**
- * AWS provisioning for real devices (phase 3). Run by a human with an `aws login` session:
+ * AWS provisioning for real devices. Run by a human with an `aws login` session:
  *
  *   node tools/provision/provision.ts gateway --gateway-id gw-<id>
  *   node tools/provision/provision.ts node --node-id n-<uid> --gateway-id gw-<id>

@@ -18,7 +18,7 @@ function env(name: string, def: string): string {
 
 /** Resolved local-stack configuration. */
 export const localEnv = {
-  /** DynamoDB table name (AWS: same name, created by CDK in phase 2D). */
+  /** DynamoDB table name (AWS: same name, created by the CDK data stack). */
   tableName: env("AUTOBREW_TABLE", "AutoBrew"),
   /** DynamoDB Local endpoint (loopback-bound in docker-compose.yml). */
   dynamoEndpoint: env("AUTOBREW_DYNAMODB_ENDPOINT", "http://127.0.0.1:8000"),

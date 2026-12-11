@@ -1,7 +1,7 @@
 /**
  * Real-time playback: drives a simulation's clock from the wall clock (optionally sped
  * up) and hands each event to a callback as it becomes due. This is what a transport
- * (e.g. the phase 2C MQTT sim-gateway) uses; fast-forward is just `sim.advanceTo(end)`.
+ * (e.g. the MQTT sim-gateway) uses; fast-forward is just `sim.advanceTo(end)`.
  * Uses only `setInterval`/`Date.now`, so it works in Node and in browsers.
  */
 import type { SimEvent } from './events.js';

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: UNLICENSED
 /**
- * Assistant EVAL SUITE (phase 4A, docs/assistant.md "Evals"). Runs end to end through the
+ * Assistant EVAL SUITE (docs/assistant.md "Evals"). Runs end to end through the
  * real router, retrieval, prompt builder and post-processor on simulator data:
  *
  *   E1  a question about node A

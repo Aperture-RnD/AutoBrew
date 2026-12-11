@@ -194,9 +194,11 @@ Release (`sdkconfig.release.defaults`, **irreversible eFuses — use a spare boa
 4. Later: move the TLS client key into the DS peripheral (requires an RSA device key) and use
    HMAC-based NVS key protection.
 
-## Status (2026-11-20)
+## Status
 
-Implemented and built: everything above. Verified: host tests (39/39) and `idf.py build`.
-**Not yet verified on hardware**: BLE link to the 2F node, Wi-Fi provisioning flow, MQTT/mTLS
-against Mosquitto and IoT Core, backfill timing, NimBLE re-init after provisioning, PUBACK
-reason-code handling with real brokers.
+- Host tests (Unity, `npm run test:gateway`) pass and `idf.py build` builds with no warnings.
+- Verified on hardware at the milestone (Nov 20): Wi-Fi provisioning over BLE, the bonded BLE
+  link to a node, MQTT 5 with mutual TLS to AWS IoT Core, telemetry stored in DynamoDB, and
+  mode and LED commands from the web app reaching the node.
+- The second node and the 5-minute offline recovery test on hardware are covered in the
+  main `Readme.md` (sections 2.2 and 2.13).

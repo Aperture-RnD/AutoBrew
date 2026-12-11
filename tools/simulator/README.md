@@ -81,7 +81,7 @@ Node responder policies (`node.responder`): `{kind:'normal'}`, `{kind:'silent'}`
 `publishFilter` (duplicate/delay/lose deliveries). Node: `powerCycle(t)` opens the 120 s
 boot pairing window.
 
-## Usage: MSW handlers (web/, phase 2E)
+## Usage: MSW handlers (web/)
 
 ```ts
 import { http, HttpResponse } from 'msw';
@@ -117,7 +117,7 @@ export const handlers = [
 - Dev-only: `api.labels` gives fake claim codes/passkeys for a scenario-picker helper. Keep
   the simulator out of production bundles.
 
-## Usage: MQTT transport (cloud/local/sim-gateway, phase 2C)
+## Usage: MQTT transport (cloud/local/sim-gateway)
 
 ```ts
 import { createScenario, startRealtime, encodePayload } from '@autobrew/simulator';

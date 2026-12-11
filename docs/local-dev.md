@@ -7,7 +7,7 @@ security headers as CloudFront (ADR-0011). Simulated devices come from `@autobre
 
 ```
 @autobrew/simulator ─ sim-gateway (1 mTLS client per gateway) ─┐
-ESP32 gateway (LAN, phase 2G) ─────────────────────────────────┼─► Mosquitto :8883 (mTLS, ACL)
+ESP32 gateway (LAN) ─────────────────────────────────┼─► Mosquitto :8883 (mTLS, ACL)
                                                                │        │ svc.rule-bridge (read-only)
 local API https://localhost:8443 ── svc.api (publishes cmd only) ┘      ▼
                                                                rule-bridge ─► DynamoDB Local :8000

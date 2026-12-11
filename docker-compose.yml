@@ -1,5 +1,5 @@
 # =============================================================================
-# AutoBrew local stack (phase 2C): an offline stand-in for AWS that keeps the
+# AutoBrew local stack: an offline stand-in for AWS that keeps the
 # security model — mTLS + per-gateway ACLs (IoT Core), JWT auth (Cognito), and the
 # single-table DynamoDB layout.
 #

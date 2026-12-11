@@ -7,7 +7,7 @@
  * when deployed in us-east-1 (omitted for the us-east-2 course-release account, ADR-0013).
  *
  * TLS policy: TLSv1.2_2021 needs a custom domain certificate (ACM, us-east-1). Pass
- * context `webDomainName` + `webCertificateArn` (phase 3); without them the default
+ * context `webDomainName` + `webCertificateArn`; without them the default
  * *.cloudfront.net certificate is used, whose minimum protocol CloudFront fixes.
  *
  * Header values and the TLS policy come from the ONE shared definition in
@@ -349,7 +349,7 @@ export class WebStack extends Stack {
             {
               id: "AwsSolutions-CFR4",
               reason:
-                "No custom domain until phase 3: the default *.cloudfront.net certificate cannot set a minimum protocol. " +
+                "No custom domain for the course release: the default *.cloudfront.net certificate cannot set a minimum protocol. " +
                 "Passing context webDomainName + webCertificateArn enables TLSv1.2_2021 (SNI).",
             },
           ]

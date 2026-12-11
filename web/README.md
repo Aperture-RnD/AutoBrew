@@ -1,6 +1,6 @@
 # @autobrew/web
 
-React + Vite + TypeScript SPA for AutoBrew (phase 2E). Until the backend exists it runs on
+React + Vite + TypeScript SPA for AutoBrew. For development and the public demo it can run on
 simulated devices (`@autobrew/simulator`) through MSW, with a dev-only mock identity provider.
 
 ## Run
@@ -11,7 +11,7 @@ npm run dev:web        # builds shared + simulator, then serves http://localhost
 ```
 
 - **HTTPS:** if `secrets/devca/localhost.crt` and `secrets/devca/localhost.key` exist (created by
-  phase 2C's dev CA), the dev server serves `https://localhost:5173`. Override the paths with
+  the dev CA), the dev server serves `https://localhost:5173`. Override the paths with
   `AUTOBREW_DEV_TLS_CERT` / `AUTOBREW_DEV_TLS_KEY`. Without them it serves plain HTTP bound to
   `localhost` only.
 - **Dev tools panel** (bottom right, dev/e2e builds only): sign in as the demo brewer, switch
@@ -26,7 +26,7 @@ npm run dev:web        # builds shared + simulator, then serves http://localhost
 
 `/config.json` is fetched at startup and validated strictly (`src/config/runtimeConfig.ts`). It
 holds public identifiers only, never secrets; nothing is read from `VITE_*`. Production builds
-reject mock auth, mock data, relative or non-HTTPS API URLs. Deployment (phase 2D/3) must
+reject mock auth, mock data, relative or non-HTTPS API URLs. Deployment must
 publish `config.json` next to `index.html`.
 
 ## Builds

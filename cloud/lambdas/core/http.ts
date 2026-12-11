@@ -32,7 +32,7 @@ export interface ApiResponse {
 /**
  * Headers on every API response: JSON only, never cached (responses are per-user data),
  * no MIME sniffing. Browser-facing security headers (CSP, HSTS, frame options) are added
- * by CloudFront / the local TLS front end (phase 2D-2), not here.
+ * by CloudFront / the local TLS front end, not here.
  */
 export function baseHeaders(requestId: string): Record<string, string> {
   return {

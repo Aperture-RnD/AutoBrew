@@ -1,6 +1,6 @@
 /**
  * REST route table — the single description of every endpoint. `openapi.ts` renders it to
- * docs/api/openapi.yaml, and backend contract tests (phase 2D) can iterate it to prove
+ * docs/api/openapi.yaml, and backend contract tests can iterate it to prove
  * every route exists, requires auth, and performs the ownership check.
  *
  * Authorization model (OWASP API1 BOLA): every route with `ownership: 'node'` MUST, after

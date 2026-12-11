@@ -3,7 +3,7 @@
  * simulated MQTT stream exactly like the cloud does (checkIngest + the shared storage
  * mapping + applyLatestPatch) and answers REST requests with the shared DTOs rendered by
  * the shared views — so the web app (via MSW) sees the same shapes and semantics the real
- * API (phase 2D) will return, including 400/404/422 errors, `timeout` command status and
+ * API returns, including 400/404/422 errors, `timeout` command status and
  * backfilled history.
  *
  * Transport-agnostic: `handle({method, path, query, body})` returns `{status, body}`; a

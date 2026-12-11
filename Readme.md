@@ -32,8 +32,7 @@ AutoBrew, in the sections the course's documentation rubric asks for.
 8. [References](#8-references)
 9. [User manual](#9-user-manual)
 10. [Building and running](#10-building-and-running)
-
-Items marked **TO FILL** are things only the team can supply. We did not guess them.
+11. [Rubric checklist for graders](#11-rubric-checklist-for-graders)
 
 ## Try it without hardware
 
@@ -300,7 +299,7 @@ are labelled as such, and any failed request shows a clear message with a retry 
 - Even the local development servers run HTTPS only (ADR-0011).
 - Known limit: the site still uses CloudFront's default certificate, which lets very old
   clients use TLS 1.1. A custom domain with our own certificate fixes this (threat model,
-  phase 5A refresh).
+  TB3).
 
 ### 2.13 Offline data recovery (ECE 513)
 
@@ -475,13 +474,13 @@ deploy time by the web stack (`cloud/infra/lib/web-stack.ts`).
 
 ### 4.2 Automated test results
 
-Run on 2026-11-30 on the phase 5A branch:
+Run on 2026-12-10 on `main` (the submitted code):
 
 | Suite                                                  | Command                  | Result                                     |
 | ------------------------------------------------------ | ------------------------ | ------------------------------------------ |
 | Shared contracts                                       | `npm test` (shared)      | 88 passed                                  |
-| Cloud backend (unit, CDK stack tests, assistant evals) | `npm test` (cloud)       | 168 passed                                 |
-| Web app (unit)                                         | `npm test` (web)         | 63 passed                                  |
+| Cloud backend (unit, CDK stack tests, assistant evals) | `npm test` (cloud)       | 174 passed                                 |
+| Web app (unit)                                         | `npm test` (web)         | 64 passed                                  |
 | Simulator                                              | `npm test` (simulator)   | 100 passed                                 |
 | Secret scanner                                         | `npm test` (secret-scan) | 125 passed                                 |
 | Dev certificates                                       | `npm test` (devca)       | 14 passed                                  |
@@ -494,17 +493,49 @@ Run on 2026-11-30 on the phase 5A branch:
 
 ### 4.3 Screenshots and recorded readings
 
-**TO FILL** before submission (the rubric asks for these):
+**Simulated evidence (the public demo).** These were taken from the demo at `/demo/`, which
+runs the real web app on the simulator's two fermenters, so all of them show simulated
+data (most also show the yellow "Demo mode" bar). The simulated fermenters report a
+different sensor and output set from our real nodes (specific gravity, airlock activity, a
+buzzer and an RGB LED). That is expected: the app shows whatever channels and outputs a node
+reports (ADR-0004). They show the web side of each rubric item.
+
+| What it shows                                                                                           | Screenshot                                                                                  |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Both nodes as separate cards with readings, mode, indicator state and last update                       | ![Dashboard with both nodes](docs/images/results/01-dashboard-both-nodes.png)               |
+| Automatic control: node A out of range, its indicators (LED and simulated buzzer) turned on by the rule | ![Automatic alert on the dashboard](docs/images/results/02-automatic-alert-dashboard.png)   |
+| The same alert on node A's page (banners, chart crossing the alert limit)                               | ![Automatic alert on the node page](docs/images/results/03-automatic-alert-node-detail.png) |
+| Manual control: manual mode, LED turned on, "Confirmed by the node" with the reported state             | ![Manual control confirmed](docs/images/results/04-manual-control-confirmed.png)            |
+| Device-specific command: node A in manual with its LED on, node B unchanged in automatic                | ![Command to node A only](docs/images/results/05-command-to-node-a-only.png)                |
+| Commands the node refused, each with its reason                                                         | ![Refused commands](docs/images/results/06-refused-commands.png)                            |
+| Offline recovery: readings recovered after a gateway outage (dashed, original times)                    | ![Recovered readings chart](docs/images/results/07-offline-recovery-chart.png)              |
+| Recorded readings from node A as a table (each chart's "Show data table")                               | ![Node A readings table](docs/images/results/08a-readings-table-node-a.png)                 |
+| Recorded readings from node B as a table                                                                | ![Node B readings table](docs/images/results/08b-readings-table-node-b.png)                 |
+| Sensor fault: no reading shown as a fault and the alert turned on                                       | ![Sensor fault](docs/images/results/09-sensor-fault.png)                                    |
+| Responsive layout: the Team page at phone width                                                         | ![Team page on a phone](docs/images/results/10-team-page-phone.png)                         |
+
+**HTTPS (checked on the live site, Dec 10):**
+
+```
+$ curl -sI http://dk9pw0j8in9b.cloudfront.net/
+HTTP/1.1 301 Moved Permanently
+Location: https://dk9pw0j8in9b.cloudfront.net/
+
+$ curl -sI https://dk9pw0j8in9b.cloudfront.net/
+HTTP/1.1 200 OK
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+
+$ curl -s -o /dev/null -w "%{http_code}" https://dk9pw0j8in9b.cloudfront.net/v1/nodes
+401   (no sign-in token: protected route refused)
+```
+
+**Real hardware, TO FILL** before submission:
 
 - [ ] Both nodes on the breadboard (photo).
-- [ ] Dashboard showing both nodes as separate cards.
-- [ ] Automatic control: a reading out of range and the LED on (photo plus dashboard).
-- [ ] Manual control: switching to manual, turning an LED on, the "Confirmed by the node"
-      message.
-- [ ] A command to node A that leaves node B unchanged.
-- [ ] A table of recorded readings from both nodes (from each chart's "Show data table").
-- [ ] HTTPS: the browser padlock and the HTTP to HTTPS redirect.
-- [ ] Offline recovery: the gateway log during the outage, `src=backfill` items in
+- [ ] Automatic control on the real node: a reading out of range and the LED on (photo).
+- [ ] The dashboard with both real nodes, and a command to node A that leaves node B
+      unchanged.
+- [ ] Offline recovery: the gateway log during the 5-minute outage, `src=backfill` items in
       DynamoDB, and the dashed recovered section of the history chart.
 - [ ] AI assistant: an answer about node A, one about node B, and one it can't answer.
 
@@ -537,7 +568,7 @@ Run on 2026-11-30 on the phase 5A branch:
   assigning each descriptor to the closest characteristic value handle below it, which is
   how GATT lays them out, and then the node bonded and its readings reached DynamoDB.
 - **The nRF boards were hard to reflash.** The nRF boards were extremely difficult to
-  control properly. After flashed once, it was very difficult to flash firmware onto them
+  control properly. After being flashed once, it was very difficult to flash firmware onto them
   again because doing so required putting voltage on specific pins of the nRF board.
 - **The breadboard connections were unreliable.** The breadboard connections themselves
   were very unreliable, constantly losing contact. This was fixed by soldering the contacts
@@ -633,15 +664,15 @@ OWASP ASVS 4.0, ETSI EN 303 645, WCAG 2.1, CycloneDX (SBOM via `npm sbom`).
 
 ### Tutorials
 
-I did not refer to any external guides or tutorials while working on this project. I had a
-rough architecture in mind when starting that relied on my prior experience in IT, working
-at a company that used AWS to host its infrastructure. I then decided to use CloudFront to
-host the site, enforce HTTPS, provide web-based security features and give reliable
-hosting. I used Cognito to provide robust user authentication with two-factor
-authentication. If I ran into a problem deploying a part of the project, I gave Gemini
-Neon (High) the relevant context along with a description of the problem. I find this
-gives more reliable and accurate answers than blindly following a random person's guide,
-which worked for them but may end up having unforeseen issues.
+We did not follow external guides or tutorials for this project. The starting architecture
+came from a team member's prior IT experience at a company that hosted its infrastructure on
+AWS: CloudFront to host the site, enforce HTTPS, add web security features and give reliable
+hosting, and Cognito for robust user authentication with email verification. When a
+deployment problem came up, we gave Gemini Neon (High) the relevant context and a
+description of the problem. We found this gave more reliable and accurate answers than
+following someone else's guide, which worked for its author but could have unforeseen
+issues in our setup. The official documentation and datasheets we relied on are listed
+above and on the web app's References page.
 
 ### AI tools
 
@@ -649,25 +680,58 @@ which worked for them but may end up having unforeseen issues.
   cost-effective frontier language model for the assistant's responses. Responses are
   routed through a standard OpenAI-compatible API gateway.
 - **Claude Opus 5.5 (Medium) with Claude Code:** primary programming assistance and direct
-  queries to documentation. An orchestrator model talks to me, and I align my technical
-  design with it to validate it. The orchestrator was supplied with directories containing
-  the official documentation of each library or service used, and it was required to cite
-  them for changes. Once the design is validated, the orchestrator dispatches design
-  changes and jobs to subagents. The orchestrator was specifically instructed to find and
-  resolve issues with the architecture I came up with from my past in IT (CloudFront to
-  serve the site, Cognito login, and so on).
-- **Gemini Neon (High):** used as a research agent, and to double-check the outputs of a
-  different model when I was confused.
-- **ChatGPT Astra 6.2 (Medium):** used mainly for research and architecture review. I found
-  its outputs too verbose and in need of interpretation to be fully useful, so I dropped
-  this model in favor of Opus 5.5 and Gemini Neon.
+  queries to documentation. An orchestrator model worked with the team, and we aligned our
+  technical design with it to validate it. The orchestrator was fed directories containing
+  the official documentation of each library and service we used, and it was required to
+  reference that documentation for every change it proposed. Once a design was validated,
+  the orchestrator dispatched design changes and jobs to subagents. It was specifically
+  instructed to find and resolve issues in the architecture the team started from
+  (CloudFront to serve the site, Cognito sign-in, and so on).
+- **Gemini Neon (High):** used as a research agent, and to double-check the output of a
+  different model when an answer was unclear.
+- **ChatGPT Astra 6.2 (Medium):** used mainly for research and architecture review. Its
+  outputs were too verbose and needed too much interpretation to be fully useful, so we
+  dropped it in favor of Opus 5.5 and Gemini Neon.
+
+How we kept AI-assisted work trustworthy:
+
+- **People approved every outward step.** The AI could not push code, deploy to AWS or
+  flash hardware on its own; each of those needed an explicit go-ahead from a team member
+  in the conversation, and we reviewed the changes first.
+- **Tests were the gate, not the AI's word.** Every change had to pass the unit tests,
+  the end-to-end browser tests at three screen sizes, the firmware host tests and GitHub
+  CI (including Semgrep and cdk-nag). The AI was not allowed to weaken a test to make it
+  pass; when a test was flaky we fixed the cause (section 6).
+- **Credentials never went through the AI.** Hooks on the AI tool redacted anything that
+  looked like a key or password, and our secret scanner runs on every commit, on every push
+  and on the submission archive. API keys and certificates are entered by a person directly
+  into AWS Secrets Manager or the gateway's encrypted flash.
+- **Decisions are written down.** Each significant design choice the AI proposed was
+  recorded as a decision record (`docs/decisions/`) and checked against our threat model
+  (`docs/security/threat-model.md`) before we accepted it.
+- **Independent review.** Near the end, a separate AI reviewer graded the project against
+  the course rubric without changing anything. We fixed its findings and had it check the
+  fixes again (section 11 lists where each rubric item is implemented).
+- **We can explain what we submit.** Each of us reviewed the parts we own and can explain
+  and demonstrate them, including code written with AI help.
 
 ## 9. User manual
+
+### Create an account, sign in and sign out
+
+1. Open https://dk9pw0j8in9b.cloudfront.net and choose **Create account**. Use a Gmail
+   address (or the grader login at the top of this Readme): university email systems often
+   hold our confirmation emails.
+2. Enter the 6-digit code from the confirmation email to verify the account.
+3. Choose **Sign in** and enter your email and password. No second code is needed.
+4. **Sign out** is at the right end of the menu on every page. Signing out clears your
+   data from the browser.
 
 ### Set up a node
 
 1. Power the node over USB. On its USB console run `autobrew label` to see its node ID and
-   pairing passkey, and write them on its label with its claim code.
+   pairing passkey. The claim code is created when the node is registered in AWS with
+   `npm run provision`, which saves it in `secrets/aws/claim-codes.json`.
 2. Sign in to the web app and choose **Add node**. Enter the node ID and claim code.
 3. Right after adding it, the app shows **Pair with your gateway**. Enter the passkey, then
    unplug and replug the node within 120 seconds (later, the node's page has **Pair this
@@ -751,7 +815,7 @@ this archive.
 | `cloud/`                    | AWS CDK stacks, Lambda handlers, and a local Docker version of the backend |
 | `web/`                      | React web app                                                              |
 | `tools/`                    | Device provisioning, simulator, dev certificate tool, secret scanner       |
-| `docs/`                     | Report, architecture, API docs, deploy guide, threat model, decisions      |
+| `docs/`                     | Architecture, API docs, deploy guide, threat model, decisions              |
 
 ### More documentation
 
@@ -766,6 +830,29 @@ this archive.
 | Security threat model                         | `docs/security/threat-model.md`                                          |
 | Design decisions                              | `docs/decisions/`                                                        |
 | Node and gateway firmware                     | `firmware/node-nrf52840/README.md`, `firmware/gateway-esp32s3/README.md` |
+
+## 11. Rubric checklist for graders
+
+Each row of the ECE 513 grading rubric with where it is documented in this Readme and where
+it is implemented. Paths are from the repository root; `file:N` is a line number and
+`file:N-M` a range.
+
+| Rubric item (pts)                       | Documentation                                                                                                                                                                                                                                                                  | Code                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sensor nodes and automatic control (3)  | Readme.md:90-139 (2.2 sensor nodes, 2.3 circuits)                                                                                                                                                                                                                              | Periodic sampling and automatic control: `firmware/node-nrf52840/src/main.c:402-407`, `firmware/node-nrf52840/src/sensors.c:194`, `firmware/node-nrf52840/src/core/ab_ctrl.c:200`, `firmware/node-nrf52840/src/core/ab_ctrl.c:228-232`; alert rule with hysteresis: `firmware/protocol/autobrew_protocol.h:622`; LEDs: `firmware/node-nrf52840/src/indicators.c:91`; node ID in every frame: `firmware/node-nrf52840/src/main.c:198`; default rules and timing: `firmware/node-nrf52840/Kconfig:28-68`; pins: `firmware/node-nrf52840/boards/promicro_nrf52840_nrf52840_uf2.overlay:17`, `:35`                                                                                                                   |
+| BLE communication and gateway (3)       | Readme.md:140-176 (2.4 gateway, 2.5 BLE), Readme.md:230-251 (2.9 how a command reaches the correct node)                                                                                                                                                                       | Node BLE security (LESC, accept list): `firmware/node-nrf52840/src/ble.c:9-21`, `:71`; gateway routes each command only to the verified node: `firmware/gateway-esp32s3/components/router/router.c:302`, `:323`, `:429-439`, `firmware/gateway-esp32s3/main/gw_app.c:234`; node accepts only commands addressed to it: `firmware/node-nrf52840/src/core/ab_cmd_proc.c:125`, `:155-156`; mode change and return to automatic: `firmware/node-nrf52840/src/core/ab_ctrl.c:248`; BLE reconnect with backoff: `firmware/gateway-esp32s3/components/ble_central/ble_central.c:291-295`                                                                                                                                |
+| AWS IoT communication (3)               | Readme.md:177-192 (2.6 AWS services), Readme.md:216-229 (2.8 data path)                                                                                                                                                                                                        | MQTT 5 over mutual TLS with reconnect backoff: `firmware/gateway-esp32s3/components/mqtt_link/mqtt_link.c:2`, `:36-43`, `:162`; JSON per node: `firmware/gateway-esp32s3/components/router/router.c:681`; one topic per node: `shared/src/topics.ts:38`; IoT policy limited to the gateway's own topics: `cloud/infra/lib/iot-stack.ts:47`, `:78`, `:97`; IoT Rule: `cloud/infra/lib/iot-stack.ts:157`                                                                                                                                                                                                                                                                                                           |
+| Cloud backend and APIs (3)              | Readme.md:193-215 (2.7 APIs), Readme.md:216-251; every endpoint with parameters and responses: `docs/api/openapi.yaml:34-471`                                                                                                                                                  | Ingest with node-to-gateway check: `cloud/lambdas/core/ingest.ts:240`, `:295-298`; records keyed by node: `shared/src/storage.ts:10-11`, `:47-48`; API entry and auth: `cloud/lambdas/core/router.ts:106`; command endpoint validates node and command, then publishes to that node's topic: `cloud/lambdas/core/commands.ts:49`, `:85`, `:92-95`, `:106-114`, `:144-149`                                                                                                                                                                                                                                                                                                                                        |
+| Accounts and device registration (2)    | Readme.md:252-266 (2.10), Readme.md:720-739 (create account, sign in, sign out, add a node)                                                                                                                                                                                    | Cognito sign-up with email verification: `cloud/infra/lib/auth-stack.ts:32-47`; protected routes return 401 and check ownership: `cloud/lambdas/core/router.ts:130-134`, `:156`; API Gateway's own errors: `cloud/infra/lib/api-stack.ts:67`; adding a node with its claim code: `cloud/lambdas/core/handlers.ts:81-93`, `cloud/lambdas/core/claim-code.ts:38`, `:48`, `:61`; pages: `web/src/pages/auth/RegisterPage.tsx:14`, `web/src/pages/auth/LoginPage.tsx:21`, `web/src/pages/auth/ConfirmPage.tsx:12`, sign out `web/src/components/Layout.tsx:89`, sign-in required `web/src/App.tsx:56`                                                                                                                |
+| Dashboard and device controls (3)       | Readme.md:267-290 (2.11), Readme.md:740-756 (user manual), screenshots Readme.md:494-516                                                                                                                                                                                       | One card per node with readings, mode, indicators and last update: `web/src/pages/DashboardPage.tsx:7`, `web/src/components/node/NodeCard.tsx:15-70`; automatic/manual and indicator controls that show only the node-reported state: `web/src/components/node/ControlPanel.tsx:33`, `:76`, `:112`, `web/src/commands/useCommandRunner.ts:68`; automatic control settings: `web/src/components/node/RulesPanel.tsx:41`; clear errors with retry: `web/src/api/describeError.ts:18`, `web/src/components/ui.tsx:39`; tests: `web/e2e/dashboard.spec.ts:32`, `:72`                                                                                                                                                 |
+| Project pages and responsive design (1) | Readme.md:46-60 (pages), Readme.md:606-622 (team)                                                                                                                                                                                                                              | Home: application, hardware, videos, how it connects, team: `web/src/pages/HomePage.tsx:94`, `:155`, `:180`, `:187`, `:199`; Team: `web/src/pages/TeamPage.tsx:6`, `web/src/content/team.ts:37`; References: `web/src/pages/ReferencesPage.tsx:5`, `web/src/content/references.ts`; Architecture: `web/src/pages/ArchitecturePage.tsx:9`; responsive layout: `web/src/styles/global.css:243`, `:333`, `:354`; checked at 375, 768 and 1280 px with axe: `web/e2e/pages.spec.ts:14`                                                                                                                                                                                                                               |
+| Repository, README and code quality (3) | Readme.md:353-463 (file descriptions), Readme.md:782-833 (building, running, repo layout); API: `docs/api/openapi.yaml`                                                                                                                                                        | Commented device control and command routing, for example: `firmware/node-nrf52840/src/core/ab_ctrl.c:228-232`, `firmware/node-nrf52840/src/core/ab_cmd_proc.c:120-125`, `firmware/gateway-esp32s3/components/router/include/router.h:4`, `firmware/gateway-esp32s3/components/router/router.c:302-439`, `cloud/lambdas/core/commands.ts:1-22`                                                                                                                                                                                                                                                                                                                                                                   |
+| Pitch video (2)                         | Readme.md:13                                                                                                                                                                                                                                                                   | Also on the home page: `web/src/pages/HomePage.tsx:14`, `:20-21`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Demonstration video (2)                 | Readme.md:14                                                                                                                                                                                                                                                                   |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Project documentation (5)               | Implementation Readme.md:73-352; file descriptions Readme.md:353-463; results Readme.md:464-541; lessons Readme.md:542-562; challenges Readme.md:563-605; contributions Readme.md:606-622; references, tutorials and AI tools Readme.md:623-717; user manual Readme.md:718-781 |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| HTTPS (2)                               | Readme.md:291-303 (2.12), live check Readme.md:517-531                                                                                                                                                                                                                         | HTTP redirected to HTTPS: `cloud/infra/lib/web-stack.ts:300`, `:311`; TLS policy and HSTS: `cloud/infra/lib/http-security.ts:27`, `:88`; API requires TLS 1.2+: `cloud/infra/lib/api-stack.ts:256`; gateway uses `mqtts://` only: `firmware/gateway-esp32s3/components/mqtt_link/mqtt_link.c:162`                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Offline data recovery (3)               | Readme.md:304-324 (2.13)                                                                                                                                                                                                                                                       | Readings buffered in flash while offline, each with the node's frame and receive time: `firmware/gateway-esp32s3/main/gw_app.c:338`, `:158-176`, `firmware/gateway-esp32s3/components/offline_store/include/ostore.h:8-16`, `firmware/gateway-esp32s3/components/offline_store/ostore.c:155`; upload with original timestamps after reconnecting: `firmware/gateway-esp32s3/main/gw_app.c:486`, `firmware/gateway-esp32s3/components/offline_store/backfill.c:54`, `:126`; stored as separate history records that never overwrite the latest status: `cloud/lambdas/core/ingest.ts:324-328`, `shared/src/storage.ts:105`; shown as recovered on the chart: `web/src/components/node/HistoryChart.tsx:5`, `:109` |
+| AI device assistant (+5 extra credit)   | Readme.md:325-352 (2.14), Readme.md:757-762 (user manual), model and AI use Readme.md:677-717                                                                                                                                                                                  | Reads the user's own nodes' readings and states before calling the model: `cloud/lambdas/core/assistant-context.ts:342`, `cloud/lambdas/core/assistant.ts:83`; device data treated as untrusted, unsupported questions answered "The data doesn't support that.": `cloud/lambdas/core/assistant-prompt.ts:40`, `:106`; read-only (no tools, no command permissions): `cloud/lambdas/adapters/llm/openai-compatible.ts:12`, `cloud/infra/lib/api-stack.ts:183-190`; model: `cloud/cdk.json:16-18`                                                                                                                                                                                                                 |
 
 ## License
 

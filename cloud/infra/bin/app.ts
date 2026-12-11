@@ -4,7 +4,7 @@
  * CDK app. Synth looks nothing up, and no AWS credentials or account ID are needed —
  * stacks are account-agnostic and pinned to one region (context `region`, default
  * us-east-2: the course-release account is locked there, ADR-0013). The CloudFront-scope
- * WAF is only created when the region is us-east-1. Deploys (phase 3) are run by a human.
+ * WAF is only created when the region is us-east-1. Deploys are run by a human.
  *
  * cdk-nag AwsSolutions checks run on every stack; every suppression carries a reason
  * next to the resource it applies to.

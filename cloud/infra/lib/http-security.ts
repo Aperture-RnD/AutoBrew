@@ -32,7 +32,7 @@ export const TLS_POLICY = {
    * (the regional default, TLS_1_0, still accepts TLS 1.0/1.1). Enhanced `SecurityPolicy_*`
    * policies need an endpoint access mode; BASIC first per AWS's migration guidance, STRICT
    * once CloudFront's origin requests are confirmed to pass its SNI host matching.
-   * Checked 2026-11-30 (phase 5A): the API Gateway security-policy page says STRICT uses "SNI
+   * Checked 2026-11-30: the API Gateway security-policy page says STRICT uses "SNI
    * host matching" for Regional endpoints and requires requests to come from the same
    * endpoint type, but says nothing about a CloudFront distribution in front of a Regional
    * API. Our RestApiOrigin sends SNI and Host = the execute-api domain (the origin request

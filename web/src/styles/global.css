@@ -1177,3 +1177,14 @@ textarea[aria-invalid="true"] {
 .video__play:focus-visible {
   background: var(--warn-soft);
 }
+
+/* Team contribution table: first names only on phones, so all columns fit. */
+@media (max-width: 479px) {
+  .contrib__surname {
+    display: none;
+  }
+  .contrib th,
+  .contrib td {
+    padding: var(--space-2);
+  }
+}

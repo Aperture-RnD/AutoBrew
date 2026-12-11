@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 /**
  * Idempotent cognito-local bootstrap: user pool, public app client (no secret) and the
- * demo user. Mirrors what phase 2D's CDK auth stack must create in AWS, with the
+ * demo user. Mirrors what the CDK auth stack creates in AWS, with the
  * documented local deviation that cognito-local only implements USER_PASSWORD_AUTH
  * (AWS: SRP). The client allows both so the same web code path can select the flow by
  * environment; in AWS only ALLOW_USER_SRP_AUTH + ALLOW_REFRESH_TOKEN_AUTH are enabled.
@@ -86,7 +86,7 @@ export async function ensureUserPool(c: CognitoIdentityProviderClient): Promise<
           TemporaryPasswordValidityDays: 1,
         },
       },
-      // cognito-local supports only SMS MFA; TOTP MFA is exercised against AWS (phase 3).
+      // cognito-local supports only SMS MFA; TOTP MFA is exercised against AWS.
       MfaConfiguration: "OFF",
     }),
   );

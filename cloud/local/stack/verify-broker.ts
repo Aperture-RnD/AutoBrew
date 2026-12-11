@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: UNLICENSED
 /**
- * `npm run local:verify-broker` — the brief's broker checks with the real `mosquitto_pub`
+ * `npm run local:verify-broker` — broker security checks with the real `mosquitto_pub`
  * client (run in a throwaway container from the same pinned image, on the compose
  * network, with ONE gateway's bundle mounted read-only):
  *

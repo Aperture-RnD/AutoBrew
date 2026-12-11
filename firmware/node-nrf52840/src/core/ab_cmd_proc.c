@@ -4,6 +4,7 @@
  */
 #include "ab_cmd_proc.h"
 
+/** Starts the command processor from the counters saved in flash (replay protection survives resets). */
 void ab_cmd_proc_init(struct ab_cmd_proc *p, uint64_t own_uid, uint32_t last_seq, const uint8_t last_cmd_id[16],
 		      struct ab_ctrl *ctrl, ab_persist_fn persist, void *persist_user)
 {
@@ -116,6 +117,11 @@ static void apply(struct ab_cmd_proc *p, const struct ab_cmd *cmd, struct ab_cmd
 	}
 }
 
+/**
+ * COMMAND HANDLING: processes one command written by the gateway, in a fixed order: decode,
+ * target node ID, replay counter, capability, mode, persist, apply. Fills the ack with the
+ * node's resulting state so the cloud shows what the node really did.
+ */
 void ab_cmd_process(struct ab_cmd_proc *p, const uint8_t *buf, size_t len, struct ab_ack *ack,
 		    struct ab_cmd_effects *fx)
 {

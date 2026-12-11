@@ -1,6 +1,6 @@
 /**
  * Read-side mapping: DynamoDB items (storage.ts) -> REST DTOs (dto.ts). Pure functions, so
- * the API Lambdas (phase 2D), the local API server and the device simulator's mock API all
+ * the API Lambdas, the local API server and the device simulator's mock API all
  * render exactly the same responses from the same stored data.
  */
 import { epochMsToIso, isoToEpochMs } from '../common.js';

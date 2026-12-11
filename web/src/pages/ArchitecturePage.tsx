@@ -77,8 +77,8 @@ export function ArchitecturePage() {
               Per-gateway X.509 certificates and an IoT policy limited to the gateway's own topics.
             </li>
             <li>
-              Amazon Cognito sign-in (SRP, optional two-factor) and ownership checks on every API
-              call.
+              Amazon Cognito sign-in (SRP, email-verified accounts) and ownership checks on every
+              API call.
             </li>
             <li>
               HTTPS only, strict Content Security Policy, and tokens kept in memory, never in

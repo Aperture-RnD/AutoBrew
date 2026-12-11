@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: UNLICENSED
 /**
  * Claim codes (docs/architecture.md §3): 16 Crockford base32 symbols = 80 random bits,
- * printed on the node label. The cloud stores only an scrypt verifier in
+ * given to the owner when the node is provisioned. The cloud stores only an scrypt verifier in
  * `NODE#id/META.claimCodeHash`, format:
  *
  *   scrypt$N=16384,r=8,p=1$<salt base64>$<32-byte key base64>
  *
- * HANDOFF (phase 2D): the claim endpoint must verify with exactly these parameters;
+ * The claim endpoint must verify with exactly these parameters;
  * move this module to the cloud core (or shared/) so seed and API share it.
  */
 import { randomBytes, scrypt as scryptCb, timingSafeEqual, type ScryptOptions } from "node:crypto";

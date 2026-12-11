@@ -1,5 +1,5 @@
 /**
- * Runtime feature flags and phase 2D-2 UI wiring:
+ * Runtime feature flags and their UI wiring:
  *  - `features.mfa` (ADR-0009): OFF hides every TOTP path (account enrolment, the sign-in
  *    code step) and makes no MFA API calls; ON shows them. Both states are tested.
  *  - Node detail shows the bound gateway's connectivity (ADR-0010 gateway summary).

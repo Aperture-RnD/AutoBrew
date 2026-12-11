@@ -12,7 +12,7 @@ import { App, Stack, Validations } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { Bucket } from "aws-cdk-lib/aws-s3";
 import { AwsSolutionsChecks } from "cdk-nag";
-import { ROUTES } from "@autobrew/shared";
+import { API_ERROR_STATUS, ROUTES } from "@autobrew/shared";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tableDefinition } from "../../local/table/table.ts";
 import { TLS_POLICY } from "../lib/http-security.ts";
@@ -270,6 +270,34 @@ describe("Assistant wiring (ADR-0005)", () => {
   });
 });
 
+describe("API Gateway error responses", () => {
+  it("use the shared {error:{code,message,requestId}} shape", () => {
+    const responses = Object.values(
+      t["api"]?.findResources("AWS::ApiGateway::GatewayResponse") ?? {},
+    ) as { Properties: { ResponseType: string; ResponseTemplates: Record<string, string> } }[];
+    const types = responses.map((r) => r.Properties.ResponseType).sort();
+    expect(types).toEqual(
+      [
+        "ACCESS_DENIED",
+        "DEFAULT_4XX",
+        "DEFAULT_5XX",
+        "MISSING_AUTHENTICATION_TOKEN",
+        "QUOTA_EXCEEDED",
+        "THROTTLED",
+        "UNAUTHORIZED",
+        "WAF_FILTERED",
+      ].sort(),
+    );
+    for (const r of responses) {
+      const body = JSON.parse(r.Properties.ResponseTemplates["application/json"] ?? "{}") as {
+        error: { code: string; message: string; requestId: string };
+      };
+      expect(Object.keys(API_ERROR_STATUS)).toContain(body.error.code);
+      expect(body.error.requestId).toBe("$context.requestId");
+    }
+  });
+});
+
 describe("WebStack", () => {
   it("HTTPS only with security headers, WAF, OAC and /v1/* to the API", () => {
     t["web"]?.hasResourceProperties("AWS::CloudFront::ResponseHeadersPolicy", {
@@ -310,7 +338,7 @@ describe("WebStack", () => {
   }, 120_000);
 });
 
-describe("TLS and runtime config (phase 3)", () => {
+describe("TLS and runtime config", () => {
   it("the execute-api endpoint requires TLS 1.2+ (shared policy)", () => {
     t["api"]?.hasResourceProperties("AWS::ApiGateway::RestApi", {
       SecurityPolicy: TLS_POLICY.apiGatewaySecurityPolicy,

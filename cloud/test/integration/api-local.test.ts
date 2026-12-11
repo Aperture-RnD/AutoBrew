@@ -194,7 +194,7 @@ beforeAll(async () => {
       }),
     );
   }
-  // Flake fix (phase 2D-2): a previous run (or a killed `local:sim`) leaves the gateway's
+  // Flake fix: a previous run (or a killed `local:sim`) leaves the gateway's
   // Last Will RETAINED on the broker. The will carries no `ts`, so the bridge stamps it with
   // its RECEIVE time when the broker redelivers it at subscribe. The bridge handles one
   // message at a time and every retained status (all gateways) costs DynamoDB writes, which

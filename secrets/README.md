@@ -5,7 +5,7 @@ Everything in this folder **except this README** is git-ignored. It is the
 
 | What | Example path | Produced by |
 |---|---|---|
-| Local dev CA + Mosquitto server cert | `secrets/devca/` | `tools/devca/` (phase 2C) |
+| Local dev CA + Mosquitto server cert | `secrets/devca/` | `tools/devca/` |
 | Gateway mTLS cert/key (local + AWS IoT) | `secrets/devices/<gatewayId>/` | `tools/devca/`, `tools/provision/` |
 | Wi-Fi credentials for dev flashing | `secrets/wifi.nvs.csv` | manual, flashed to encrypted NVS |
 | Local `.env` values for dev servers | `secrets/local.env` | manual / seed script |

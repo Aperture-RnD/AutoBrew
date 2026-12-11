@@ -2,7 +2,7 @@
 /**
  * Local bootstrap of the AutoBrew single table (ADR-0003, docs/architecture.md §6):
  * keys pk/sk (S), sparse GSI1 (gsi1pk/gsi1sk, META items only), TTL attribute `ttl`.
- * Phase 2D's CDK data stack must declare the same shape (plus KMS CMK + PITR, which
+ * The CDK data stack declares the same shape (plus KMS CMK + PITR, which
  * DynamoDB Local doesn't model).
  */
 import {

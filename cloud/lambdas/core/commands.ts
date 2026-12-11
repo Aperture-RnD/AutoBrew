@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: UNLICENSED
 /**
- * Cloud side of the command path (docs/architecture.md §7). Graded: device control and
+ * Cloud side of the command path (docs/architecture.md §7). Device control and
  * command routing must be thoroughly commented, so every step says what it defends.
  *
  *   1. (router)  JWT verified; `sub` from the token only

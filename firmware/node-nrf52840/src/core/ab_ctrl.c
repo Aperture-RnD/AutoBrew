@@ -24,6 +24,7 @@ static const uint16_t LATCHABLE = (uint16_t)((1u << AB_FAULT_BIT_LINK_LOSS_FALLB
 static const uint16_t SAMPLE_BITS = (uint16_t)((1u << AB_FAULT_BIT_SENSOR_FAULT) |
 					       (1u << AB_FAULT_BIT_SENSOR_OUT_OF_RANGE));
 
+/** Checks the capabilities are usable by the engine (ids and channel indices match their slots). */
 bool ab_ctrl_caps_usable(const struct ab_caps *caps)
 {
 	if (caps == NULL || !ab_caps_valid(caps)) {
@@ -43,6 +44,7 @@ bool ab_ctrl_caps_usable(const struct ab_caps *caps)
 	return true;
 }
 
+/** Checks one rule against the capabilities: output and channel exist, thresholds in range. */
 enum ab_reason ab_ctrl_rule_check(const struct ab_caps *caps, const struct ab_rule *ru)
 {
 	uint8_t unit;
@@ -75,6 +77,7 @@ static bool rule_is_zero(const struct ab_rule *ru)
 	       ru->high_e4 == 0 && ru->hysteresis_e4 == 0;
 }
 
+/** Checks a whole saved configuration (interval, every rule) before it is loaded. */
 bool ab_ctrl_cfg_valid(const struct ab_caps *caps, const struct ab_ctrl_cfg *cfg)
 {
 	if (cfg->report_interval_s < AB_REPORT_INTERVAL_MIN_S || cfg->report_interval_s > AB_REPORT_INTERVAL_MAX_S) {
@@ -152,6 +155,7 @@ static bool eval_rules(struct ab_ctrl *c)
 	return changed;
 }
 
+/** Starts the control engine in AUTO with the saved (or default) rules; false if caps are unusable. */
 bool ab_ctrl_init(struct ab_ctrl *c, const struct ab_caps *caps, const struct ab_ctrl_cfg *cfg,
 		  const struct ab_ctrl_cfg *defaults, uint32_t link_loss_timeout_ms, int64_t now_ms,
 		  ab_drive_fn drive, void *drive_user)
@@ -189,6 +193,10 @@ bool ab_ctrl_init(struct ab_ctrl *c, const struct ab_caps *caps, const struct ab
 	return true;
 }
 
+/**
+ * Takes a new set of readings. Invalid readings become faulted channels (fail-loud), then
+ * AUTO mode re-evaluates the rules. Returns true if an indicator changed.
+ */
 bool ab_ctrl_on_sample(struct ab_ctrl *c, const struct ab_channel *chs, uint8_t n, uint16_t sample_faults)
 {
 	uint16_t faults = (uint16_t)(sample_faults & SAMPLE_BITS);
@@ -217,6 +225,10 @@ bool ab_ctrl_on_sample(struct ab_ctrl *c, const struct ab_channel *chs, uint8_t 
 	return ab_ctrl_evaluate(c);
 }
 
+/**
+ * AUTOMATIC CONTROL: in AUTO, applies each indicator's alert rule (with hysteresis) to the
+ * latest reading and drives the indicator. In MANUAL the user's states are kept.
+ */
 bool ab_ctrl_evaluate(struct ab_ctrl *c)
 {
 	bool changed = false;
@@ -232,6 +244,7 @@ bool ab_ctrl_evaluate(struct ab_ctrl *c)
 	return changed;
 }
 
+/** Switches AUTO / MANUAL. Returning to AUTO re-applies the rules at once (sensor-based control). */
 bool ab_ctrl_set_mode(struct ab_ctrl *c, uint8_t mode)
 {
 	bool changed;
@@ -248,6 +261,7 @@ bool ab_ctrl_set_mode(struct ab_ctrl *c, uint8_t mode)
 	return changed;
 }
 
+/** MANUAL override of one indicator (the command processor has already checked mode and id). */
 bool ab_ctrl_set_output(struct ab_ctrl *c, uint8_t id, uint8_t state)
 {
 	bool changed;
@@ -262,6 +276,7 @@ bool ab_ctrl_set_output(struct ab_ctrl *c, uint8_t id, uint8_t state)
 	return changed;
 }
 
+/** Replaces one indicator's alert rule; in AUTO the new rule takes effect immediately. */
 bool ab_ctrl_set_rule(struct ab_ctrl *c, const struct ab_rule *ru)
 {
 	if (c->caps == NULL || !ab_rule_valid(ru) || ab_ctrl_rule_check(c->caps, ru) != AB_OK) {
@@ -273,6 +288,7 @@ bool ab_ctrl_set_rule(struct ab_ctrl *c, const struct ab_rule *ru)
 	return true; /* the rule set itself changed, so state is always re-reported */
 }
 
+/** Sets how often telemetry is sent (already validated by the command checks). */
 void ab_ctrl_set_report_interval(struct ab_ctrl *c, uint16_t interval_s)
 {
 	if (interval_s >= AB_REPORT_INTERVAL_MIN_S && interval_s <= AB_REPORT_INTERVAL_MAX_S) {
@@ -280,6 +296,10 @@ void ab_ctrl_set_report_interval(struct ab_ctrl *c, uint16_t interval_s)
 	}
 }
 
+/**
+ * Link supervision: after the gateway link has been down for the timeout while in MANUAL,
+ * the node falls back to AUTO on its own and latches link_loss_fallback.
+ */
 bool ab_ctrl_link_tick(struct ab_ctrl *c, bool link_up, int64_t now_ms)
 {
 	if (c->caps == NULL) {
@@ -307,6 +327,7 @@ bool ab_ctrl_link_tick(struct ab_ctrl *c, bool link_up, int64_t now_ms)
 	return false;
 }
 
+/** Latches a fault flag (for example a watchdog reset at boot). */
 void ab_ctrl_latch_fault(struct ab_ctrl *c, uint8_t bit)
 {
 	if (bit < 16u && (LATCHABLE & fault_bit(bit)) != 0u) {
@@ -314,6 +335,7 @@ void ab_ctrl_latch_fault(struct ab_ctrl *c, uint8_t bit)
 	}
 }
 
+/** Clears a latched fault flag. */
 void ab_ctrl_clear_fault(struct ab_ctrl *c, uint8_t bit)
 {
 	if (bit < 16u) {
@@ -321,6 +343,7 @@ void ab_ctrl_clear_fault(struct ab_ctrl *c, uint8_t bit)
 	}
 }
 
+/** Current fault flags: latched, from the last sample, and output faults. */
 uint16_t ab_ctrl_faults(const struct ab_ctrl *c)
 {
 	uint16_t f = (uint16_t)(c->latched_faults | c->sample_faults);
@@ -331,6 +354,7 @@ uint16_t ab_ctrl_faults(const struct ab_ctrl *c)
 	return (uint16_t)(f & AB_FAULT_MASK_ALL);
 }
 
+/** Copies the reported indicator states (in id order); returns how many. */
 uint8_t ab_ctrl_outputs(const struct ab_ctrl *c, struct ab_output *out)
 {
 	if (c->caps == NULL) {
@@ -343,6 +367,7 @@ uint8_t ab_ctrl_outputs(const struct ab_ctrl *c, struct ab_output *out)
 	return c->caps->n_outputs;
 }
 
+/** Copies the installed rules (in output order); returns how many. */
 uint8_t ab_ctrl_rules(const struct ab_ctrl *c, struct ab_rule *out)
 {
 	uint8_t n = 0u;
@@ -355,6 +380,7 @@ uint8_t ab_ctrl_rules(const struct ab_ctrl *c, struct ab_rule *out)
 	return n;
 }
 
+/** Fills the device-reported state part of a command ack (faults, mode, indicators, rules). */
 void ab_ctrl_fill_ack(const struct ab_ctrl *c, struct ab_ack *a)
 {
 	a->faults = ab_ctrl_faults(c);
@@ -363,6 +389,7 @@ void ab_ctrl_fill_ack(const struct ab_ctrl *c, struct ab_ack *a)
 	a->n_rules = ab_ctrl_rules(c, a->rules);
 }
 
+/** Fills a full state frame for the gateway. */
 void ab_ctrl_fill_state(const struct ab_ctrl *c, uint64_t uid, uint32_t cmd_seq, const uint8_t fw[3],
 			struct ab_state *s)
 {
@@ -379,6 +406,7 @@ void ab_ctrl_fill_state(const struct ab_ctrl *c, uint64_t uid, uint32_t cmd_seq,
 	s->fw_patch = fw[2];
 }
 
+/** Fills a telemetry frame from the latest sample; false if there is no sample yet. */
 bool ab_ctrl_fill_telemetry(const struct ab_ctrl *c, uint64_t uid, uint32_t seq, uint16_t sample_age_ms,
 			    struct ab_telemetry *t)
 {

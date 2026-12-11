@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: UNLICENSED
 /**
- * Ingest core additions of phase 2D: gateway status / Last Will storage (ADR-0010) in both
+ * Ingest core: gateway status / Last Will storage (ADR-0010) in both
  * presence modes, AWS lifecycle events, and dead-lettering a gateway `applied` ack for a
  * node command. In-memory store (same conditions as DynamoDB; the local-stack suite
  * repeats the key cases against DynamoDB Local).

@@ -1,5 +1,5 @@
 /**
- * Scenario suite (brief task 9): the app runs against @autobrew/simulator scenarios and must
+ * Scenario suite: the app runs against @autobrew/simulator scenarios and must
  * be HONEST about device conditions. Each test pins a scenario and a point in its timeline.
  */
 import { screen, waitFor, within } from "@testing-library/react";

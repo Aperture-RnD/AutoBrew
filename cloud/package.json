@@ -2,7 +2,7 @@
   "name": "@autobrew/cloud",
   "version": "0.1.0",
   "private": true,
-  "description": "AutoBrew cloud backend. Phase 2C adds local/ (rule-bridge, table bootstrap + seed, sim-gateway transport); phase 2D adds the CDK app and Lambda handlers.",
+  "description": "AutoBrew cloud backend: CDK app, Lambda handlers, and local/ (rule-bridge, table bootstrap + seed, sim-gateway transport).",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {

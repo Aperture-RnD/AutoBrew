@@ -229,17 +229,17 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Placeholder
-        # TODO(phase 2F): west build + twister/ztest for firmware/node-nrf52840 in the pinned NCS container.
-        # TODO(phase 2G): idf.py build + Unity tests for firmware/gateway-esp32s3 in the pinned ESP-IDF container.
-        # TODO(phase 2F/2G): run `node tools/secret-scan/src/cli.ts artifacts` on the built images.
+        # TODO: west build + twister/ztest for firmware/node-nrf52840 in the pinned NCS container.
+        # TODO: idf.py build + Unity tests for firmware/gateway-esp32s3 in the pinned ESP-IDF container.
+        # TODO: run `node tools/secret-scan/src/cli.ts artifacts` on the built images.
         run: echo "Firmware CI not configured yet (phases 2F/2G)."
 
   cdk-nag:
-    name: CDK synth + cdk-nag (placeholder, phase 2D)
+    name: CDK synth + cdk-nag (placeholder; cdk-nag runs in the cloud unit tests)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Placeholder
-        # TODO(phase 2D): npm ci && npx cdk synth with cdk-nag AwsSolutions (must be clean),
+        # TODO: npm ci && npx cdk synth with cdk-nag AwsSolutions (must be clean),
         # then `node tools/secret-scan/src/cli.ts artifacts` to scan cloud/cdk.out and web/dist.
-        run: echo "CDK synth/cdk-nag not configured yet (phase 2D)."
+        run: echo "CDK synth/cdk-nag runs in the cloud unit tests (infra/test)."

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: UNLICENSED
 /**
- * Phase 2C task 5b — scenario integration tests against the RUNNING local stack
+ * Scenario integration tests against the RUNNING local stack
  * (`npm run local:up`): simulator → sim-gateway (one mTLS client per gateway identity)
  * → Mosquitto (ACLs) → rule-bridge → DynamoDB Local.
  *

@@ -9,13 +9,15 @@ export function ContributionTable({ labelId }: { labelId: string }) {
   return (
     // Focusable so keyboard users can scroll the table on narrow screens (axe rule).
     <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={labelId}>
-      <table>
+      <table className="contrib">
         <thead>
           <tr>
             <th scope="col">Component</th>
             {TEAM.map((m) => (
               <th key={m.name} scope="col">
-                {m.name}
+                {/* Surname hidden on phones so the whole table fits without scrolling. */}
+                {m.name.split(" ")[0]}
+                <span className="contrib__surname"> {m.name.split(" ").slice(1).join(" ")}</span>
               </th>
             ))}
           </tr>

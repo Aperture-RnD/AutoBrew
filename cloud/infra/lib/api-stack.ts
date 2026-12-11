@@ -29,6 +29,7 @@ import {
   RequestValidator,
   RestApi,
   type IResource,
+  ResponseType,
 } from "aws-cdk-lib/aws-apigateway";
 import type { TableV2 } from "aws-cdk-lib/aws-dynamodb";
 import { PolicyStatement } from "aws-cdk-lib/aws-iam";
@@ -58,6 +59,62 @@ export interface ApiStackProps extends StackProps {
    */
   llmSecret?: ISecret;
 }
+
+/**
+ * API Gateway's own error responses, mapped onto the shared error codes
+ * (shared/src/api/errors.ts). Messages are generic on purpose.
+ */
+const GATEWAY_ERRORS = [
+  {
+    type: ResponseType.UNAUTHORIZED,
+    status: "401",
+    code: "unauthorized",
+    message: "Please sign in again.",
+  },
+  {
+    type: ResponseType.ACCESS_DENIED,
+    status: "403",
+    code: "forbidden",
+    message: "You don't have access to this.",
+  },
+  {
+    type: ResponseType.WAF_FILTERED,
+    status: "403",
+    code: "forbidden",
+    message: "This request was blocked.",
+  },
+  {
+    type: ResponseType.MISSING_AUTHENTICATION_TOKEN,
+    status: "404",
+    code: "not_found",
+    message: "Not found.",
+  },
+  {
+    type: ResponseType.THROTTLED,
+    status: "429",
+    code: "rate_limited",
+    message: "Too many requests. Try again in a moment.",
+  },
+  {
+    type: ResponseType.QUOTA_EXCEEDED,
+    status: "429",
+    code: "rate_limited",
+    message: "Too many requests. Try again later.",
+  },
+  // Catch-alls keep API Gateway's own status code (e.g. 413, 415, 502) and only fix the body.
+  {
+    type: ResponseType.DEFAULT_4XX,
+    status: undefined,
+    code: "validation_failed",
+    message: "The request was not valid.",
+  },
+  {
+    type: ResponseType.DEFAULT_5XX,
+    status: undefined,
+    code: "internal",
+    message: "Something went wrong. Please try again.",
+  },
+] as const;
 
 /**
  * Non-secret LLM configuration from CDK context (`-c llmBaseUrl=... -c llmModelId=...` or
@@ -198,6 +255,21 @@ export class ApiStack extends Stack {
     const cfnApi = this.api.node.defaultChild as CfnRestApi;
     cfnApi.addPropertyOverride("SecurityPolicy", TLS_POLICY.apiGatewaySecurityPolicy);
     cfnApi.addPropertyOverride("EndpointAccessMode", TLS_POLICY.apiGatewayEndpointAccessMode);
+
+    // Errors API Gateway produces itself (bad or missing token, WAF block, throttling, a
+    // failed integration) use the same {error:{code,message,requestId}} shape as the Lambdas,
+    // so the web app shows one kind of message and nothing reveals API Gateway internals.
+    for (const g of GATEWAY_ERRORS) {
+      this.api.addGatewayResponse(`Gw${g.type.responseType}`, {
+        type: g.type,
+        ...(g.status === undefined ? {} : { statusCode: g.status }),
+        templates: {
+          "application/json": JSON.stringify({
+            error: { code: g.code, message: g.message, requestId: "$context.requestId" },
+          }),
+        },
+      });
+    }
 
     acknowledge(this.api, [
       {

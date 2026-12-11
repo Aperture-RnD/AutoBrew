@@ -1,7 +1,7 @@
 /**
  * Reference ingest check: the same accept/reject decisions the broker ACL plus the
  * cloud ingest path make for an uplink (architecture §4–5), in the same order. Tests use
- * it to prove invalid simulator messages fail for the INTENDED reason; the phase 2C
+ * it to prove invalid simulator messages fail for the INTENDED reason; the local
  * rule-bridge tests can compare their own decisions against it.
  */
 import {

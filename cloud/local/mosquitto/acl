@@ -44,7 +44,7 @@ topic read autobrew/v1/gw/+/node/+/backfill
 topic read autobrew/v1/gw/+/node/+/cmd/ack
 topic read autobrew/v1/gw/+/status
 
-# Local API server (phase 2D) = IoT Data-plane publish of commands. Publish-only, cmd only
+# Local API server = IoT Data-plane publish of commands. Publish-only, cmd only
 # (mirrors the sendCommand Lambda's iot:Publish on autobrew/v1/gw/*/node/*/cmd).
 user svc.api
 topic write autobrew/v1/gw/+/node/+/cmd
