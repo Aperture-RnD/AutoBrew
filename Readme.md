@@ -714,10 +714,10 @@ How we kept AI-assisted work trustworthy:
   the end-to-end browser tests at three screen sizes, the firmware host tests and GitHub
   CI (including Semgrep and cdk-nag). The AI was not allowed to weaken a test to make it
   pass; when a test was flaky we fixed the cause (section 6).
-- **Credentials are handled by people.** Keys and certificates are entered by a person
-  directly into AWS Secrets Manager or the gateway's encrypted flash (a key once pasted into
-  a chat was replaced). Hooks on the AI tool redact anything that looks like a key, and our
-  secret scanner runs on every commit, on every push and on the submission archive.
+- **Credentials never went through the AI.** Hooks on the AI tool redacted anything that
+  looked like a key or password, and our secret scanner runs on every commit, on every push
+  and on the submission archive. API keys and certificates are entered by a person directly
+  into AWS Secrets Manager or the gateway's encrypted flash.
 - **Decisions are written down.** Each significant design choice the AI proposed was
   recorded as a decision record (`docs/decisions/`) and checked against our threat model
   (`docs/security/threat-model.md`) before we accepted it.
