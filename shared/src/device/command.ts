@@ -50,7 +50,7 @@ export const PAIRING_WINDOW_DEFAULT_S = 120;
 export const PAIRING_TTL_MARGIN_S = 30;
 
 /**
- * The node's static 6-digit BLE passkey, printed on its label next to the claim code.
+ * The node's static 6-digit BLE passkey (shown by `autobrew label` on its USB console).
  * Sensitive: the owner types it into the web app; it travels only inside the MQTT command
  * to the bound gateway (mTLS), is held in gateway RAM for the window and then wiped. It is
  * never stored in DynamoDB, returned by the API, or written to any log

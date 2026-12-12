@@ -134,10 +134,8 @@ hardware watchdog, which a software jump into the bootloader would not.
 1. On first boot the node generates a random 6-digit **pairing passkey** with the
    hardware CSPRNG and stores it in flash. It is never compiled in, logged, or sent.
 2. On the USB console run `autobrew label` → prints the node ID (`n-…`) and the passkey.
-   Write both on the node's label (next to the claim code). Physical access to USB is the
-   same trust level as reading the label.
-3. Claim the node in the web app, then start pairing from the web app (`startPairing`
-   with the label passkey) and **power-cycle the node**: an unbonded node opens a
+   Keep both with the node; the claim code comes from `npm run provision` when the node is registered in AWS. Physical access to USB is the same trust level as holding the node (a production node would carry them on a printed label).
+3. Claim the node in the web app, then start pairing from the web app (`startPairing` with that passkey) and **power-cycle the node**: an unbonded node opens a
    **120 s pairing window** after every reset and advertises the PAIRABLE flag.
 4. The gateway bonds with LESC passkey entry. The window closes on the first bond, or
    after **3 failed attempts** (locked until the next reset). After bonding the node only
@@ -189,8 +187,7 @@ hardware watchdog, which a software jump into the bootloader would not.
   physical access an attacker can read the passkey and bond keys from flash (and the
   bootloader can be used to dump/replace the app). Fix: enable APPROTECT (and
   `CONFIG_NRF_APPROTECT_LOCK`) in the production image once MCUboot is in place.
-- **USB provisioning shell** reveals the passkey to anyone with USB access (same as the
-  label). Fix for production: print the label at manufacturing and build with
+- **USB provisioning shell** reveals the passkey to anyone with USB access (the same trust level as holding the node). Fix for production: print the label at manufacturing and build with
   `CONFIG_AUTOBREW_SHELL=n`, or restrict the shell to an unbonded node.
 - **Static passkey** can be recovered from a sniffed successful pairing (ADR-0006).
 

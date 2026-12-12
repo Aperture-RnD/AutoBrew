@@ -83,7 +83,7 @@ paths:
         - nodes
       summary: Claim (register) a node
       description: |-
-        Links a node to the caller. Requires the node ID AND the claim code printed on the node, verified with a constant-time comparison against a stored scrypt hash. Unknown node and wrong code return the same 404 `not_found`. Re-claiming a node you already own is idempotent (200). A node owned by someone else returns 409 `conflict` (only reachable with a valid code). Strictly rate limited.
+        Links a node to the caller. Requires the node ID AND its claim code (issued when the node is provisioned), verified with a constant-time comparison against a stored scrypt hash. Unknown node and wrong code return the same 404 `not_found`. Re-claiming a node you already own is idempotent (200). A node owned by someone else returns 409 `conflict` (only reachable with a valid code). Strictly rate limited.
 
         Rate limit: 5 attempts / 15 min per user; 20 / hour per source IP.
       security:
@@ -351,7 +351,7 @@ paths:
 
         Monitor-only (ADR-0007): commands change modes, indicator overrides, alert rules, the report interval, or identify the node; nothing acts on the brew.
 
-        **Pairing from the web app (ADR-0006 rev. 2):** `{type: "startPairing", passkey, windowS}` asks the node's bound gateway to bond with it using the 6-digit passkey printed on the node label. It needs no reported capabilities (a new node has never connected), its TTL is extended to cover the window, and the passkey is never stored, logged or returned (`command` in responses omits it). The gateway acks it (`origin: gateway`): `applied` once bonded, else `rejected` with `pairing_failed`, `node_unreachable` (node not seen advertising during the window) or `busy`. Rate limit for `startPairing`: 5 / 15 min per node.
+        **Pairing from the web app (ADR-0006 rev. 2):** `{type: "startPairing", passkey, windowS}` asks the node's bound gateway to bond with it using the node's 6-digit pairing passkey. It needs no reported capabilities (a new node has never connected), its TTL is extended to cover the window, and the passkey is never stored, logged or returned (`command` in responses omits it). The gateway acks it (`origin: gateway`): `applied` once bonded, else `rejected` with `pairing_failed`, `node_unreachable` (node not seen advertising during the window) or `busy`. Rate limit for `startPairing`: 5 / 15 min per node.
 
         Authorization: requires a valid Cognito access token, then the handler checks that `USER#<sub>/NODE#<nodeId>` exists, with `sub` taken only from the verified token. A node owned by another user returns 404 `not_found`, exactly like a nonexistent node (BOLA defense).
 

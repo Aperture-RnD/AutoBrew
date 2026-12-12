@@ -77,7 +77,7 @@ export const ROUTES: readonly RouteSpec[] = [
     tag: 'nodes',
     summary: 'Claim (register) a node',
     description:
-      'Links a node to the caller. Requires the node ID AND the claim code printed on the node, verified ' +
+      'Links a node to the caller. Requires the node ID AND its claim code (issued when the node is provisioned), verified ' +
       'with a constant-time comparison against a stored scrypt hash. Unknown node and wrong code return the ' +
       'same 404 `not_found`. Re-claiming a node you already own is idempotent (200). A node owned by ' +
       'someone else returns 409 `conflict` (only reachable with a valid code). Strictly rate limited.',
@@ -173,7 +173,7 @@ export const ROUTES: readonly RouteSpec[] = [
       'Monitor-only (ADR-0007): commands change modes, indicator overrides, alert rules, the report interval, ' +
       'or identify the node; nothing acts on the brew.\n\n' +
       '**Pairing from the web app (ADR-0006 rev. 2):** `{type: "startPairing", passkey, windowS}` asks the ' +
-      "node's bound gateway to bond with it using the 6-digit passkey printed on the node label. It needs no " +
+      "node's bound gateway to bond with it using the node's 6-digit pairing passkey. It needs no " +
       'reported capabilities (a new node has never connected), its TTL is extended to cover the window, and the ' +
       'passkey is never stored, logged or returned (`command` in responses omits it). The gateway acks it ' +
       '(`origin: gateway`): `applied` once bonded, else `rejected` with `pairing_failed`, `node_unreachable` ' +

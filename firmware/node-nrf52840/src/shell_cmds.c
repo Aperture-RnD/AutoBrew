@@ -5,7 +5,7 @@
  * trust level as reading the printed label, which is why `autobrew label` may show the
  * pairing passkey here and nowhere else (it is never logged, never sent over BLE).
  *
- *   autobrew label        node ID + pairing passkey (write them on the label)
+ *   autobrew label        node ID + pairing passkey (needed to add and pair the node)
  *   autobrew status       bond / pairing-window state
  *   autobrew unpair       delete the gateway bond (local bond reset, ADR-0006); reboots
  *   autobrew sim fault <ch> on|off   simulator builds only: inject a sensor fault

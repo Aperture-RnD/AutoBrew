@@ -3,11 +3,11 @@
 This document is the human-readable map of every interface. The machine-readable sources
 of truth are:
 
-| Contract | Source of truth | Generated / derived |
-|---|---|---|
-| MQTT JSON messages, catalog, IDs, topics, DynamoDB mapping, REST DTOs | `shared/src` (zod) | `shared/json-schema/*.json`, TS types |
-| REST API | `shared/src/api` (route table + DTOs) | `docs/api/openapi.yaml` |
-| BLE GATT + binary frames | `firmware/protocol/README.md` + `autobrew_protocol.h` | — |
+| Contract                                                              | Source of truth                                       | Generated / derived                   |
+| --------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------- |
+| MQTT JSON messages, catalog, IDs, topics, DynamoDB mapping, REST DTOs | `shared/src` (zod)                                    | `shared/json-schema/*.json`, TS types |
+| REST API                                                              | `shared/src/api` (route table + DTOs)                 | `docs/api/openapi.yaml`               |
+| BLE GATT + binary frames                                              | `firmware/protocol/README.md` + `autobrew_protocol.h` | —                                     |
 
 `shared/test` fails if the generated files are stale or if the C header's code tables
 disagree with the TypeScript catalog. Change the schema first, then the code on both sides.
@@ -49,7 +49,7 @@ brew. Outputs are indicators that tell the brewer something.
   `rgb_led` | `display`, `state` `on|off`, `level` 1–100 % (brightness/volume) only for
   `led`, `rgb_led`, `display` while on.
 - **Rule** (alert rule) `{output, ch, trigger: above|below|outside, low, high, hysteresis,
-  enabled}` — one per indicator. On when `v > high` (above), `v < low` (below) or either
+enabled}` — one per indicator. On when `v > high` (above), `v < low` (below) or either
   (outside); off once back inside by ≥ `hysteresis`; unchanged in between; **on if the
   channel is faulted** (fail-loud). Reference: `evaluateRule()` (TS) = `ab_rule_eval()` (C).
 - **Capabilities** — the channels and indicators a node has. The UI renders exactly these.
@@ -62,12 +62,12 @@ Adding a sensor = a node driver + (only for a new physical quantity) one catalog
 
 ## 3. Identifiers
 
-| ID | Format | Example | Notes |
-|---|---|---|---|
-| nodeId | `^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$`; derived `n-` + 16 hex of FICR UID | `n-1a2b3c4d5e6f7081` | printed on node label |
-| gatewayId | same alphabet; derived `gw-` + 12 hex of factory MAC | `gw-a1b2c3d4e5f6` | = IoT Thing name = cert CN |
-| cmdId / batchId | lower-case UUID v4 or v7 | `0f8fad5b-d9cb-469f-…` | 16 raw bytes on BLE |
-| claim code | 16 Crockford base32 symbols, `XXXX-XXXX-XXXX-XXXX` (80 bits) | `7KQ2-M9XD-4HPT-B0ZR` | printed on label; stored only as scrypt hash |
+| ID              | Format                                                                 | Example                | Notes                                                     |
+| --------------- | ---------------------------------------------------------------------- | ---------------------- | --------------------------------------------------------- |
+| nodeId          | `^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$`; derived `n-` + 16 hex of FICR UID | `n-1a2b3c4d5e6f7081`   | shown by `autobrew label` on the USB console              |
+| gatewayId       | same alphabet; derived `gw-` + 12 hex of factory MAC                   | `gw-a1b2c3d4e5f6`      | = IoT Thing name = cert CN                                |
+| cmdId / batchId | lower-case UUID v4 or v7                                               | `0f8fad5b-d9cb-469f-…` | 16 raw bytes on BLE                                       |
+| claim code      | 16 Crockford base32 symbols, `XXXX-XXXX-XXXX-XXXX` (80 bits)           | `7KQ2-M9XD-4HPT-B0ZR`  | issued by `npm run provision`; stored only as scrypt hash |
 
 The ID alphabet excludes `/`, `+`, `#`, so IDs can't inject MQTT topic levels/wildcards or
 DynamoDB key delimiters.
@@ -98,20 +98,33 @@ mismatches.
 {
   "Version": "2012-10-17",
   "Statement": [
-    { "Effect": "Allow", "Action": "iot:Connect",
+    {
+      "Effect": "Allow",
+      "Action": "iot:Connect",
       "Resource": "arn:aws:iot:<region>:<account-id>:client/${iot:Connection.Thing.ThingName}",
-      "Condition": { "Bool": { "iot:Connection.Thing.IsAttached": "true" } } },
-    { "Effect": "Allow", "Action": "iot:Publish",
+      "Condition": { "Bool": { "iot:Connection.Thing.IsAttached": "true" } }
+    },
+    {
+      "Effect": "Allow",
+      "Action": "iot:Publish",
       "Resource": [
         "arn:aws:iot:<region>:<account-id>:topic/autobrew/v1/gw/${iot:Connection.Thing.ThingName}/node/*/telemetry",
         "arn:aws:iot:<region>:<account-id>:topic/autobrew/v1/gw/${iot:Connection.Thing.ThingName}/node/*/state",
         "arn:aws:iot:<region>:<account-id>:topic/autobrew/v1/gw/${iot:Connection.Thing.ThingName}/node/*/backfill",
         "arn:aws:iot:<region>:<account-id>:topic/autobrew/v1/gw/${iot:Connection.Thing.ThingName}/node/*/cmd/ack",
-        "arn:aws:iot:<region>:<account-id>:topic/autobrew/v1/gw/${iot:Connection.Thing.ThingName}/status" ] },
-    { "Effect": "Allow", "Action": "iot:Subscribe",
-      "Resource": "arn:aws:iot:<region>:<account-id>:topicfilter/autobrew/v1/gw/${iot:Connection.Thing.ThingName}/node/+/cmd" },
-    { "Effect": "Allow", "Action": "iot:Receive",
-      "Resource": "arn:aws:iot:<region>:<account-id>:topic/autobrew/v1/gw/${iot:Connection.Thing.ThingName}/node/*/cmd" }
+        "arn:aws:iot:<region>:<account-id>:topic/autobrew/v1/gw/${iot:Connection.Thing.ThingName}/status"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": "iot:Subscribe",
+      "Resource": "arn:aws:iot:<region>:<account-id>:topicfilter/autobrew/v1/gw/${iot:Connection.Thing.ThingName}/node/+/cmd"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "iot:Receive",
+      "Resource": "arn:aws:iot:<region>:<account-id>:topic/autobrew/v1/gw/${iot:Connection.Thing.ThingName}/node/*/cmd"
+    }
   ]
 }
 ```
@@ -160,35 +173,35 @@ Ingest processing (identical locally and in AWS):
 
 Table `AutoBrew`, keys `pk` (S) / `sk` (S), KMS CMK, PITR, TTL attribute `ttl`.
 
-| pk | sk | Written by | Content |
-|---|---|---|---|
-| `NODE#<nodeId>` | `META` | provisioning tool | `gatewayId` binding, `claimCodeHash`, `ownerSub?`, `cmdSeq` counter, `gsi1pk=GW#<gatewayId>`, `gsi1sk=NODE#<nodeId>` |
-| `NODE#<nodeId>` | `LATEST` | ingest (telemetry, state, node ack) | current readings, control, device config, `lastSeenAt` |
-| `NODE#<nodeId>` | `TS#<iso8601 ms>` | ingest (telemetry, backfill) | one reading; `src=live\|backfill`, `ts`, `rxTs`, `ingestedAt`, `ttl` (+400 d) |
-| `NODE#<nodeId>` | `CMD#<cmdId>` | API (create), ingest (ack) | command, `status`, `reason`, `reportedState`, `ttl` (+30 d) |
-| `USER#<sub>` | `NODE#<nodeId>` | API (claim/release/settings) | ownership edge + owner's settings (display name, labels) |
-| `GW#<gatewayId>` | `STATUS` | ingest (presence events in AWS; status + Last Will locally) | `online`, `since`, `onlineTsMs`, `onlineSource` · `fw`, `buffered`, `nodes`, `detailTsMs` · `lastSeenAt` (ADR-0010) |
-| `GW#<gatewayId>` | `EV#<iso8601 ms>` | ingest (on an online/offline transition) | `online`, `ts`, `source`, `buffered?`, `reason?`, `ttl` (+90 d) |
-| `RL#<bucket>#<id>` | `W#<windowStartMs>` | API (rate limits, ADR-0012) | `count`, `ttl` (window end + 1 d) |
+| pk                 | sk                  | Written by                                                  | Content                                                                                                              |
+| ------------------ | ------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `NODE#<nodeId>`    | `META`              | provisioning tool                                           | `gatewayId` binding, `claimCodeHash`, `ownerSub?`, `cmdSeq` counter, `gsi1pk=GW#<gatewayId>`, `gsi1sk=NODE#<nodeId>` |
+| `NODE#<nodeId>`    | `LATEST`            | ingest (telemetry, state, node ack)                         | current readings, control, device config, `lastSeenAt`                                                               |
+| `NODE#<nodeId>`    | `TS#<iso8601 ms>`   | ingest (telemetry, backfill)                                | one reading; `src=live\|backfill`, `ts`, `rxTs`, `ingestedAt`, `ttl` (+400 d)                                        |
+| `NODE#<nodeId>`    | `CMD#<cmdId>`       | API (create), ingest (ack)                                  | command, `status`, `reason`, `reportedState`, `ttl` (+30 d)                                                          |
+| `USER#<sub>`       | `NODE#<nodeId>`     | API (claim/release/settings)                                | ownership edge + owner's settings (display name, labels)                                                             |
+| `GW#<gatewayId>`   | `STATUS`            | ingest (presence events in AWS; status + Last Will locally) | `online`, `since`, `onlineTsMs`, `onlineSource` · `fw`, `buffered`, `nodes`, `detailTsMs` · `lastSeenAt` (ADR-0010)  |
+| `GW#<gatewayId>`   | `EV#<iso8601 ms>`   | ingest (on an online/offline transition)                    | `online`, `ts`, `source`, `buffered?`, `reason?`, `ttl` (+90 d)                                                      |
+| `RL#<bucket>#<id>` | `W#<windowStartMs>` | API (rate limits, ADR-0012)                                 | `count`, `ttl` (window end + 1 d)                                                                                    |
 
 GSI1 (sparse, META only): `gsi1pk`/`gsi1sk` — nodes bound to a gateway.
 
 ### Message → item mapping
 
-| Message | Items | Condition (prevents stale overwrite / duplicates) |
-|---|---|---|
-| Telemetry | `TS#<iso(ts)>` (`src=live`) | `attribute_not_exists(sk)` — idempotent on QoS 1 redelivery |
-| | `LATEST` readings group (`tsMs, ts, rxTs, seq, channels`) | `attribute_not_exists(tsMs) OR tsMs < :ts` |
-| | `LATEST` control group (`controlTsMs, mode, outputs, faults`) | `attribute_not_exists(controlTsMs) OR controlTsMs < :ts` |
-| State | `LATEST` state group (`stateTsMs, fw, proto, caps, rules, reportIntervalS, cmdSeqReported`) + control group | same pattern on `stateTsMs` / `controlTsMs`; also `META.cmdSeq = max(cmdSeq, cmdSeqReported)` |
-| Backfill | one `TS#<iso(ts)>` per reading, `src=backfill`, `batchId` | `attribute_not_exists(sk)`; **never touches LATEST** |
-| CommandAck (node) | `CMD#` → `status, ackedAt, origin, reason?, reportedState` | `#status = pending AND seq = :seq` |
-| | `LATEST` control group (+ `rules`) from `reportedState` | `controlTsMs < :ackTs` |
-| CommandAck (gateway) | `CMD#` → `status=rejected, reason, origin=gateway` | same as above; LATEST untouched |
-| GatewayStatus (local: authoritative) | `GW#<gatewayId>/STATUS` online group (`online`, `since` on transition) + detail group (`fw`, `buffered`, `nodes`) | `onlineTsMs < :ts` / `detailTsMs < :ts` (Last Will has no `ts`: ingest time) |
-| GatewayStatus (AWS) | detail group only — a gateway cannot declare itself online | `detailTsMs < :ts` |
-| Presence event (AWS `$aws/events/presence/+/+`) | `GW#<gatewayId>/STATUS` online group; `DUPLICATE_CLIENTID` disconnects ignored | `onlineTsMs < :ts` |
-| any transition | `GW#<gatewayId>/EV#<iso(ts)>` | `attribute_not_exists(sk)`; written only when `online` changed |
+| Message                                         | Items                                                                                                             | Condition (prevents stale overwrite / duplicates)                                             |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Telemetry                                       | `TS#<iso(ts)>` (`src=live`)                                                                                       | `attribute_not_exists(sk)` — idempotent on QoS 1 redelivery                                   |
+|                                                 | `LATEST` readings group (`tsMs, ts, rxTs, seq, channels`)                                                         | `attribute_not_exists(tsMs) OR tsMs < :ts`                                                    |
+|                                                 | `LATEST` control group (`controlTsMs, mode, outputs, faults`)                                                     | `attribute_not_exists(controlTsMs) OR controlTsMs < :ts`                                      |
+| State                                           | `LATEST` state group (`stateTsMs, fw, proto, caps, rules, reportIntervalS, cmdSeqReported`) + control group       | same pattern on `stateTsMs` / `controlTsMs`; also `META.cmdSeq = max(cmdSeq, cmdSeqReported)` |
+| Backfill                                        | one `TS#<iso(ts)>` per reading, `src=backfill`, `batchId`                                                         | `attribute_not_exists(sk)`; **never touches LATEST**                                          |
+| CommandAck (node)                               | `CMD#` → `status, ackedAt, origin, reason?, reportedState`                                                        | `#status = pending AND seq = :seq`                                                            |
+|                                                 | `LATEST` control group (+ `rules`) from `reportedState`                                                           | `controlTsMs < :ackTs`                                                                        |
+| CommandAck (gateway)                            | `CMD#` → `status=rejected, reason, origin=gateway`                                                                | same as above; LATEST untouched                                                               |
+| GatewayStatus (local: authoritative)            | `GW#<gatewayId>/STATUS` online group (`online`, `since` on transition) + detail group (`fw`, `buffered`, `nodes`) | `onlineTsMs < :ts` / `detailTsMs < :ts` (Last Will has no `ts`: ingest time)                  |
+| GatewayStatus (AWS)                             | detail group only — a gateway cannot declare itself online                                                        | `detailTsMs < :ts`                                                                            |
+| Presence event (AWS `$aws/events/presence/+/+`) | `GW#<gatewayId>/STATUS` online group; `DUPLICATE_CLIENTID` disconnects ignored                                    | `onlineTsMs < :ts`                                                                            |
+| any transition                                  | `GW#<gatewayId>/EV#<iso(ts)>`                                                                                     | `attribute_not_exists(sk)`; written only when `online` changed                                |
 
 The guards are what make offline recovery safe: a backfilled reading is stored as its own
 `TS#` history item with its **original** timestamp and can never replace newer `LATEST`
@@ -295,17 +308,17 @@ only, Cognito access token as Bearer. Every node-scoped route performs the owner
 of §7 step 2 and returns 404 for nodes the caller doesn't own. Uniform error body
 `{error: {code, message, requestId, details?}}`.
 
-| Method & path | Purpose |
-|---|---|
-| `GET /health` | liveness (no auth) |
-| `GET /nodes` | my nodes + latest + control state |
-| `POST /nodes/claim` | claim with nodeId + claim code |
-| `GET /nodes/{nodeId}` / `DELETE` | detail / release |
-| `GET /nodes/{nodeId}/history` | paginated readings (≤ 31 days, ≤ 1000/page) |
-| `GET`/`PATCH /nodes/{nodeId}/settings` | cloud-side names/labels |
-| `POST /nodes/{nodeId}/commands` | send command (202), incl. `startPairing` (pair from the web app) |
-| `GET /nodes/{nodeId}/commands[/{cmdId}]` | recent / one command's device-reported result |
-| `POST /assistant/chat` | read-only AI assistant (ADR-0005) |
+| Method & path                            | Purpose                                                          |
+| ---------------------------------------- | ---------------------------------------------------------------- |
+| `GET /health`                            | liveness (no auth)                                               |
+| `GET /nodes`                             | my nodes + latest + control state                                |
+| `POST /nodes/claim`                      | claim with nodeId + claim code                                   |
+| `GET /nodes/{nodeId}` / `DELETE`         | detail / release                                                 |
+| `GET /nodes/{nodeId}/history`            | paginated readings (≤ 31 days, ≤ 1000/page)                      |
+| `GET`/`PATCH /nodes/{nodeId}/settings`   | cloud-side names/labels                                          |
+| `POST /nodes/{nodeId}/commands`          | send command (202), incl. `startPairing` (pair from the web app) |
+| `GET /nodes/{nodeId}/commands[/{cmdId}]` | recent / one command's device-reported result                    |
+| `POST /assistant/chat`                   | read-only AI assistant (ADR-0005)                                |
 
 ## 10. AI assistant data path (ADR-0005)
 

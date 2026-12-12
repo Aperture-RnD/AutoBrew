@@ -10,18 +10,18 @@ clears the stored Wi-Fi network (`CONFIG_AB_REPROVISION_GPIO`).
 
 ## Layout
 
-| Path | What |
-|---|---|
-| `main/` | boot sequence (`app_main.c`), encrypted NVS + config loader (`gw_config.c`), core task (`gw_app.c`) |
-| `components/router/` | **command routing** + BLE frame ↔ JSON translation (pure C, host-tested) |
-| `components/ble_central/` | NimBLE central: LESC level 4, bond map, discovery, pairing windows |
-| `components/mqtt_link/` | esp-mqtt MQTT 5, mTLS, pinned CA, LWT, backoff + jitter, pre-send checks |
-| `components/offline_store/` | flash ring buffer (`ostore.c`) + backfill planner (`backfill.c`) (pure C) + partition backend |
-| `components/timekeeping/` | monotonic/UTC core (pure C) + SNTP and boot ID |
-| `components/provisioning/` | Wi-Fi provisioning over BLE (security2 / SRP6a), STA reconnects |
-| `components/ab_core/` | strict bounded JSON, IDs/topics, backoff, CRC, UUID (pure C) |
-| `tools/provision_gateway.py` | builds the encrypted NVS images from git-ignored `secrets/` |
-| `test/host/` | Unity host tests (`node test/host/run.mjs`) |
+| Path                         | What                                                                                                |
+| ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| `main/`                      | boot sequence (`app_main.c`), encrypted NVS + config loader (`gw_config.c`), core task (`gw_app.c`) |
+| `components/router/`         | **command routing** + BLE frame ↔ JSON translation (pure C, host-tested)                            |
+| `components/ble_central/`    | NimBLE central: LESC level 4, bond map, discovery, pairing windows                                  |
+| `components/mqtt_link/`      | esp-mqtt MQTT 5, mTLS, pinned CA, LWT, backoff + jitter, pre-send checks                            |
+| `components/offline_store/`  | flash ring buffer (`ostore.c`) + backfill planner (`backfill.c`) (pure C) + partition backend       |
+| `components/timekeeping/`    | monotonic/UTC core (pure C) + SNTP and boot ID                                                      |
+| `components/provisioning/`   | Wi-Fi provisioning over BLE (security2 / SRP6a), STA reconnects                                     |
+| `components/ab_core/`        | strict bounded JSON, IDs/topics, backoff, CRC, UUID (pure C)                                        |
+| `tools/provision_gateway.py` | builds the encrypted NVS images from git-ignored `secrets/`                                         |
+| `test/host/`                 | Unity host tests (`node test/host/run.mjs`)                                                         |
 
 The BLE contract is `firmware/protocol/` (read-only here); the MQTT contract is `shared/`.
 
@@ -73,28 +73,28 @@ The pure-C design replaces IDF's `linux` target, which is not supported on Windo
 
 ## Partition table and offline buffer sizing
 
-| Name | Offset | Size | Purpose |
-|---|---|---|---|
-| (bootloader) | 0x0 | < 0x10000 | room for a Secure Boot v2 bootloader |
-| partition table | 0x10000 | 0x1000 | `CONFIG_PARTITION_TABLE_OFFSET=0x10000` |
-| `nvs` | 0x11000 | 64 KiB | encrypted runtime NVS: Wi-Fi creds, NimBLE bonds, bond map, boot ID, store tail |
-| `otadata` | 0x21000 | 8 KiB | OTA slot selection (rollback enabled) |
-| `phy_init` | 0x23000 | 4 KiB | RF calibration |
-| `nvs_keys` | 0x24000 | 4 KiB | NVS XTS-AES keys (flag `encrypted`) |
-| `gw_cfg` | 0x25000 | 24 KiB | encrypted provisioning image (read-only at runtime) |
-| `ota_0` / `ota_1` | 0x30000 / 0x330000 | 3 MiB each | app (current build ≈ 1.2 MiB, 60 % free) |
-| `coredump` | 0x630000 | 64 KiB | ELF core dump |
-| `offline_store` | 0x640000 | 8 MiB | raw ring buffer, subtype 0x40 |
+| Name              | Offset             | Size       | Purpose                                                                         |
+| ----------------- | ------------------ | ---------- | ------------------------------------------------------------------------------- |
+| (bootloader)      | 0x0                | < 0x10000  | room for a Secure Boot v2 bootloader                                            |
+| partition table   | 0x10000            | 0x1000     | `CONFIG_PARTITION_TABLE_OFFSET=0x10000`                                         |
+| `nvs`             | 0x11000            | 64 KiB     | encrypted runtime NVS: Wi-Fi creds, NimBLE bonds, bond map, boot ID, store tail |
+| `otadata`         | 0x21000            | 8 KiB      | OTA slot selection (rollback enabled)                                           |
+| `phy_init`        | 0x23000            | 4 KiB      | RF calibration                                                                  |
+| `nvs_keys`        | 0x24000            | 4 KiB      | NVS XTS-AES keys (flag `encrypted`)                                             |
+| `gw_cfg`          | 0x25000            | 24 KiB     | encrypted provisioning image (read-only at runtime)                             |
+| `ota_0` / `ota_1` | 0x30000 / 0x330000 | 3 MiB each | app (current build ≈ 1.2 MiB, 60 % free)                                        |
+| `coredump`        | 0x630000           | 64 KiB     | ELF core dump                                                                   |
+| `offline_store`   | 0x640000           | 8 MiB      | raw ring buffer, subtype 0x40                                                   |
 
 Offline buffer math: 8 MiB / 4 KiB = 2048 sectors × 32 records (128 B each) = 65 536 slots,
 65 504 usable (one sector is erased ahead). One record = one telemetry reading of one node
 (header 24 B: seq, receive time, boot ID, flags, CRC-32; frame ≤ 104 B).
 
-| Telemetry rate | 2 nodes, readings/day | Buffer covers |
-|---|---|---|
-| 10 s (node default) | 17 280 | **3.8 days** |
-| 5 s (protocol minimum) | 34 560 | **1.9 days** (≥ 24 h target) |
-| 60 s | 2 880 | 22 days |
+| Telemetry rate         | 2 nodes, readings/day | Buffer covers                |
+| ---------------------- | --------------------- | ---------------------------- |
+| 10 s (node default)    | 17 280                | **3.8 days**                 |
+| 5 s (protocol minimum) | 34 560                | **1.9 days** (≥ 24 h target) |
+| 60 s                   | 2 880                 | 22 days                      |
 
 Wear: each sector is erased once per pass; at the 5 s worst case that is once every ~45 h,
 i.e. ~200 years to 100 000 cycles. On overflow the oldest sector (32 readings) is dropped and
@@ -137,15 +137,15 @@ provisioning data halts with a log message and never touches the network.
 ## Wi-Fi provisioning over BLE
 
 On first boot (or after holding BOOT for 3 s) the gateway advertises `PROV_<last 6 chars of id>`.
-Use Espressif's **ESP BLE Provisioning** app (Android/iOS): *Provision device* → *I don't have a
-QR code* → select `PROV_…` → proof of possession = contents of
+Use Espressif's **ESP BLE Provisioning** app (Android/iOS): _Provision device_ → _I don't have a
+QR code_ → select `PROV_…` → proof of possession = contents of
 `secrets/gateway-nvs/<id>/wifi-prov-pop.txt` (username `wifiprov`, security 2) → pick the
 network and enter its password. The gateway stores the network in encrypted NVS, releases the
 BLE stack and starts the node central. No SSID or password exists in the source or sdkconfig.
 
 ## Pairing a node
 
-From the web app: claim the node, then *Pair* with the 6-digit passkey printed on its label
+From the web app: claim the node, then _Pair_ with the node's 6-digit passkey (from `autobrew label` on its USB console)
 (`startPairing`, 30–240 s window), and power-cycle the node during the window (an unbonded node
 is pairable for 120 s after boot; 3 failed attempts lock it until reset). The gateway scans for
 the node's PAIRABLE advertisement, pairs with LESC passkey entry, records identity → UID in the
@@ -175,6 +175,7 @@ deletes its old bond first.
 ## Hardening
 
 Defaults (development):
+
 - NVS is encrypted with XTS keys from `nvs_keys`, but without flash encryption that key
   partition is readable by anyone with the board → **defense in depth only** until release.
 - TLS 1.2, mutual X.509, pinned CA only (no certificate bundle, no global store), hostname/IP
@@ -184,6 +185,7 @@ Defaults (development):
   ESP-IDF libraries allocate internally).
 
 Release (`sdkconfig.release.defaults`, **irreversible eFuses — use a spare board first**):
+
 1. `espsecure.py generate_signing_key --version 2 --scheme rsa3072 secrets/gateway-signing/secure_boot_signing_key.pem` (git-ignored; back it up offline — losing it bricks OTA).
 2. Build with the overlay (command in the file), then flash the bootloader and app once over
    USB; first boot burns the Secure Boot v2 digest and generates the flash-encryption key in

@@ -17,7 +17,7 @@ export const NODE_ID_PREFIX = 'n-';
 /** Prefix used when a gateway ID is derived from its 48-bit factory MAC. */
 export const GATEWAY_ID_PREFIX = 'gw-';
 
-/** Node ID, e.g. `n-1a2b3c4d5e6f7081`. Unique per sensor node, printed on its label. */
+/** Node ID, e.g. `n-1a2b3c4d5e6f7081`. Unique per sensor node (shown by `autobrew label` on its USB console). */
 export const NodeId = z.string().regex(DEVICE_ID_PATTERN, 'invalid node ID');
 export type NodeId = z.infer<typeof NodeId>;
 
@@ -37,7 +37,7 @@ export type CorrelationId = z.infer<typeof CorrelationId>;
 export const UserSub = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
 
 /**
- * Claim code printed on the node label: 16 Crockford base32 symbols in 4 groups
+ * Claim code given to the owner when the node is provisioned: 16 Crockford base32 symbols in 4 groups
  * (`7KQ2-M9XD-4HPT-B0ZR`) = 80 bits of entropy, so it cannot be guessed online even
  * without the API's rate limiting. Crockford base32 omits I, L, O, U to avoid misreads.
  * Clients normalize user input with {@link normalizeClaimCode} before sending.
