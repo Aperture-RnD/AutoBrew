@@ -19,6 +19,7 @@ const PITCH_VIDEO_URL = "https://youtu.be/VkSPOg-xUQE";
  */
 const VIDEOS = [
   { id: "VkSPOg-xUQE", title: "AutoBrew pitch video" },
+  { id: "XyGy1yLAfvg", title: "AutoBrew demonstration video" },
   { id: "9iqfVEu1SXs", title: "AutoBrew milestone demo video" },
 ] as const;
 
