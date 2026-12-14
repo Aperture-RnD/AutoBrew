@@ -9,6 +9,11 @@ import { ALNUM, distinctToken, FAKES, HEX, rand } from "./helpers.ts";
 const NON_SECRET_MATCH = new Set(["pem-private-key-header", "vite-secret-env-name"]);
 
 describe("content rules", () => {
+  it("detects a Google API key that ends in '-' (not a word character)", () => {
+    const key = "AI" + "za" + rand(ALNUM + "_-", 34) + "-";
+    expect(detectInText(`maps ${key}`).some((f) => f.ruleId === "google-api-key")).toBe(true);
+  });
+
   it("has a runtime fake generator for every content rule", () => {
     expect(Object.keys(FAKES).sort()).toEqual(CONTENT_RULES.map((r) => r.id).sort());
   });

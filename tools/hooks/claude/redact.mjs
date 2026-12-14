@@ -112,7 +112,9 @@ export const RULES = [
   {
     id: "google-api-key",
     description: "Google API key",
-    re: /\bAIza[0-9A-Za-z_-]{35}\b/g,
+    // The key may end in "-", which is not a word character, so a trailing \b would miss
+    // it; a negative lookahead ends the match at the 35th character instead.
+    re: /\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/g,
   },
   // Slack tokens.
   {
